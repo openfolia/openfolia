@@ -4,6 +4,32 @@ Every release, newest first: what is new, improved and fixed, the security fixes
 when you upgrade. `scripts/release.mjs` writes this file on each release tag, with the same notes
 as the release on GitHub (CONTRIBUTING.md, "Releases"); don't edit it by hand.
 
+<!-- release v0.0.7 2026-12-23 -->
+## [v0.0.7](https://github.com/openfolia/openfolia/releases/tag/v0.0.7) (2026-12-23)
+
+OpenFolia v0.0.7 brings Word documents in as drafts, prints long tables and notes properly in the PDF, and makes sure notifications only reach people who may still read what they open.
+
+- Import a Word document: a .docx file comes in as a draft through the usual import (dry run, report, apply into a change set for review). Each top-level heading starts a module, deeper headings become sections; text, lists, tables with merged cells, PNG and JPEG images and links are kept, and everything else is listed in the import report. Re-importing the same file changes nothing. The guide: [https://docs.openfolia.com/guide/integrations/word-import](https://docs.openfolia.com/guide/integrations/word-import)
+- PDF: a long table with a caption now runs across pages like any other table, its header row repeated and its caption kept with its first rows. Before, it was kept whole on one page: the page before it stayed empty and its last rows ran past the footer. Words in narrow table columns are hyphenated, and notes and tips look as they do in the editor.
+- Notifications: a deactivated person, or one who may no longer read what a notification opens, no longer receives it, in the bell or by email, for every kind.
+- Public demo: a nightly image clean-up on the host can no longer remove the sandbox image, which made every start fail.
+- Refactoring inside the API: the imports, assets, settings, configuration sections and release outputs each register what they provide, so shared code no longer names them. The API, its answers and its settings are unchanged.
+
+Upgrading: nothing to do beyond the usual. Take a backup first and follow [deploy/README.md#upgrades](https://github.com/openfolia/openfolia/blob/v0.0.7/deploy/README.md#upgrades). On a public demo host, run docker compose up -d after the pull, so the new sandbox-image service starts.
+
+### Docs
+
+- The changelog of v0.0.6 ([#6](https://github.com/openfolia/openfolia/pull/6))
+
+### Upgrade notes
+
+From v0.0.6: take a backup first and follow [Upgrades](https://github.com/openfolia/openfolia/blob/v0.0.7/deploy/README.md#upgrades) in deploy/README.md.
+
+**Settings** (see [.env.example](https://github.com/openfolia/openfolia/blob/v0.0.7/.env.example)):
+
+- Changed description or example: `CCMS_IMPORT_CONVERT_MAX_MEMORY_MB`
+<!-- /release v0.0.7 -->
+
 <!-- release v0.0.6 2026-11-26 -->
 ## [v0.0.6](https://github.com/openfolia/openfolia/releases/tag/v0.0.6) (2026-11-26)
 
