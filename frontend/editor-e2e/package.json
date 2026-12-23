@@ -94,6 +94,7 @@
     }
   },
   "devDependencies": {
+    "@openfolia/docx": "workspace:*",
     "@playwright/test": "1.65.0",
     "fflate": "0.8.2"
   }

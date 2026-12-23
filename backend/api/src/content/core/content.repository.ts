@@ -1,7 +1,6 @@
 import type {
   Manifest,
   Module,
-  ProjectConfig,
   ResolveResult,
   Term,
   PageDesign,
@@ -10,6 +9,7 @@ import type {
   TranslationRecord,
   VariantValues,
 } from '@openfolia/content-model';
+import type { ProjectConfig } from '@openfolia/project-config';
 
 export interface ModuleFile {
   id: string;

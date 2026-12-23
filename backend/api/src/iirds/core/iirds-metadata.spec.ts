@@ -5,7 +5,7 @@ import {
   IIRDS_PRODUCT_CLASSES,
   IIRDS_QUALIFICATION_CLASSES,
   IIRDS_TOPIC_TYPES,
-} from '@openfolia/content-model';
+} from '@openfolia/iirds';
 import {
   iirdsSchema,
   instancesOf,
@@ -17,7 +17,7 @@ import {
   iirdsMetadata,
   type IirdsPackageMetadata,
 } from './iirds-metadata.js';
-import { iriSegment, iirdsFileName, mediaExtension } from './iirds-package.js';
+import { iriSegment, iirdsFileName } from './iirds-package.js';
 
 const base = 'https://docs.example.com/iirds/';
 const doc = `${base}releases/r1/manuals/operating/model%3Dsmall/en`;
@@ -177,7 +177,5 @@ describe('the package names', () => {
         '2.1',
       ),
     ).toBe('operating_model-large_en_2.1.iirds');
-    expect(mediaExtension('image/png')).toBe('.png');
-    expect(mediaExtension('constructor')).toBe('.bin');
   });
 });

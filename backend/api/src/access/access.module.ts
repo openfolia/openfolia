@@ -45,6 +45,7 @@ import {
 } from './api/failed-authentications.js';
 import { DrizzleServiceAccountStore } from './repos/drizzle-service-accounts.js';
 import { DrizzleUserDirectory } from './repos/drizzle-user-directory.js';
+import { AccessRecipientHandler } from './core/access-recipient-handler.js';
 import { Sandbox } from '../sandbox/core/sandbox.js';
 
 /**
@@ -137,6 +138,8 @@ function samlProvider(
 @Module({
   controllers: [AccessController],
   providers: [
+    // Who hears of the access component's notification kind (#985).
+    AccessRecipientHandler,
     { provide: UserDirectory, useClass: DrizzleUserDirectory },
     { provide: ServiceAccountStore, useClass: DrizzleServiceAccountStore },
     { provide: SessionStore, useClass: DrizzleSessionStore },

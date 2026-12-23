@@ -2132,6 +2132,7 @@
       },
       "file": {
         "title": "ZIP-Datei hier ablegen",
+        "titleWord": "Word-Dokument (.docx) hier ablegen",
         "choose": "oder eine auswählen",
         "limit": "Höchstens {max} pro Datei.",
         "limitUnknown": "Die Größenbeschränkung erscheint, sobald die Importer gelesen sind.",
@@ -2191,6 +2192,31 @@
         "warning": "Warnung",
         "info": "Hinweis",
         "note": "Konverter"
+      },
+      "dropped": {
+        "none": "Nichts wurde weggelassen oder geändert: Das Dokument wurde unverändert übernommen.",
+        "title": "{count, plural, one {1 Stelle wurde nicht unverändert übernommen} other {# Stellen wurden nicht unverändert übernommen}}",
+        "hint": "Alles andere wurde übernommen. Prüfen Sie diese Stellen im Entwurf, bevor Sie ihn zur Prüfung geben.",
+        "label": "Was nicht unverändert übernommen wurde",
+        "times": "{count, plural, one {einmal} other {#-mal}}",
+        "code": {
+          "formatting": "Formatierung",
+          "internalLink": "Link im Dokument",
+          "link": "Anderer Link",
+          "pageBreak": "Seitenumbruch",
+          "footnote": "Fußnote",
+          "comment": "Kommentar",
+          "imageType": "Bildformat",
+          "imageMissing": "Fehlendes Bild",
+          "emptyItem": "Leerer Listenpunkt",
+          "unknownElement": "Unbekannter Inhalt",
+          "tableTooLarge": "Tabelle zu groß",
+          "imageAlt": "Bildbeschreibung",
+          "nestedTable": "Verschachtelte Tabelle",
+          "tableHeader": "Kopfzeile",
+          "sectionDepth": "Tiefe Überschrift",
+          "listDepth": "Tiefe Liste"
+        }
       },
       "report": {
         "label": "Einträge",
@@ -2285,6 +2311,8 @@
       "error": {
         "tooLarge": "Die Datei ist größer, als der Server annimmt ({max} MB).",
         "invalidArchive": "Das ist keine ZIP-Datei, die der Importer sicher lesen kann.",
+        "invalidDocx": "Das ist kein Word-Dokument, das der Import lesen kann. Speichern Sie es als .docx-Datei (nicht .doc), ohne Kennwort, und versuchen Sie es erneut.",
+        "invalidDocxArchive": "Dieses Word-Dokument lässt sich nicht sicher entpacken: Es enthält zu viele Teile oder ist weit stärker komprimiert als ein Dokument.",
         "importTooLarge": "Die Datei ist zu groß oder zu komplex zum Konvertieren.",
         "unknownImporter": "Dieser Importer ist auf dem Server nicht installiert.",
         "invalidOptions": "Die Optionen passen nicht zu diesem Importer.",

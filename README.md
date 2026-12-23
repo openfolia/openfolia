@@ -110,7 +110,10 @@ profile instead, rebuilt after each release: `deploy/self-host.sh --portal`
     [editor model](packages/content-editor-model/README.md),
     [PDF renderer](packages/render-typst/README.md),
     [HTML renderer](packages/render-html/README.md), [XLIFF](packages/xliff/README.md),
-    [DITA](packages/dita/README.md) and [XML reader](packages/xml/README.md);
+    [DITA](packages/dita/README.md), [Word import](packages/docx/README.md),
+    [iiRDS](packages/iirds/README.md),
+    [project configuration](packages/project-config/README.md) and
+    [XML reader](packages/xml/README.md);
   - [editor](frontend/editor/README.md), [UI components](frontend/ui/README.md) and
     [theme](frontend/theme/README.md).
 

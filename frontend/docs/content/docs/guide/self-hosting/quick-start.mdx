@@ -21,8 +21,10 @@ It:
 2. builds the images from the checkout, or pulls them when `OPENFOLIA_IMAGES` is set;
 3. offers the sample content when there is no content repository yet (never forced);
 4. starts the stack and waits until every service is healthy;
+   {/* kit:techdoc */}
 5. when you want the reader portal (asked, or `--portal`): makes its read-only service account and
    token and starts it ([With Docker Compose](/guide/portal/compose));
+   {/* /kit:techdoc */}
 6. prints the editor's (and the portal's) address and the first admin's one-time link.
 
 Open the link, choose a password, and you are signed in as the admin.

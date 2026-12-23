@@ -21,10 +21,10 @@ import {
 } from '../../content/api/read-content.js';
 import type { ReadableContent } from '../../content/core/readable-content.js';
 import {
-  ditaMappingIssues,
-  iirdsMappingIssues,
+  configSectionIssues,
   languageDirectionIssues,
 } from '@openfolia/content-model';
+import { CONFIG_SECTIONS } from '@openfolia/project-config';
 import { GetConfigAction } from '../core/actions/get-config.action.js';
 import { ListConfigUsagesAction } from '../core/actions/list-config-usages.action.js';
 import { ListRefsAction } from '../core/actions/list-refs.action.js';
@@ -84,18 +84,18 @@ export class ProjectController {
     @CurrentSnapshot() snapshot: ReadableContent,
   ): Promise<z.infer<typeof ProjectConfigDocument>> {
     const config = await this.getConfig.handle({ actor, snapshot });
+    // Each registered section's check, for the sections the configuration holds.
+    const sectionIssues = configSectionIssues(CONFIG_SECTIONS, config);
     const directionIssues = languageDirectionIssues(config);
     return {
       data: {
         type: 'ProjectConfig',
         id: 'project',
         attributes: config,
-        ...((config.iirds || config.dita || directionIssues.length > 0) && {
+        ...((Object.keys(sectionIssues).length > 0 ||
+          directionIssues.length > 0) && {
           meta: {
-            ...(config.iirds && { iirdsIssues: iirdsMappingIssues(config) }),
-            ...(config.dita && {
-              ditaIssues: ditaMappingIssues(config.dita, config),
-            }),
+            ...sectionIssues,
             ...(directionIssues.length > 0 && { directionIssues }),
           },
         }),

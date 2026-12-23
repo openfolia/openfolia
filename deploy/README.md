@@ -1443,9 +1443,17 @@ openssl rand -hex 32 > secrets/launcher-address-secret
 #   OPENFOLIA_DEMO_HOST=demo.example.org
 #   OPENFOLIA_DEMO_PORTAL_HOST=manuals.demo.example.org
 #   OPENFOLIA_DEMO_DOCKER_GID=<stat -c %g /var/run/docker.sock>
-docker pull ghcr.io/<owner>/openfolia/sandbox:vX.Y.Z    # the agent starts it, never pulls it
 docker compose -f compose.demo.yaml up -d
 ```
+
+The agent starts the sandbox image but never pulls it. Compose pulls it for the `sandbox-image`
+service, an idle container (it sleeps, with no network) that keeps the image in use, so a
+`docker image prune -a` or `docker system prune -a` (a nightly job on many hosts) doesn't remove
+it while no visitor has a sandbox; without it, every start would fail with "No such image"
+(#1016). Don't stop or remove that container, and after `docker compose pull` run `up -d`, which
+recreates it on the new image. Like any image of the file, a sandbox image that
+can't be pulled stops `docker compose up`: without `OPENFOLIA_IMAGES`, build the `sandbox` target
+first ("Building the images").
 
 `deploy/demo.env` takes the launcher's other settings (`.env.example`, "The sandbox launcher"):
 the cap (`CCMS_LAUNCHER_MAX_SANDBOXES`, default 5: one per GB after 2 GB for the host, "Sizing the

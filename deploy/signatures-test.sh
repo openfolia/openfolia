@@ -32,6 +32,13 @@ release_url=http://127.0.0.1:9/release
 identity="https://github.com/openfolia/openfolia/.github/workflows/images.yml@refs/tags/$tag"
 issuer=https://token.actions.githubusercontent.com
 predicate=https://sigstore.dev/cosign/sign/v1
+# Every image of a release (scripts/images.json), and those compose.yaml runs with its profiles.
+release_images=$(node -p "require('$root/scripts/images.json').images.map((i) => i.name).join(' ')")
+compose_images="api editor backup mcp"
+# kit:techdoc
+compose_images="api editor backup mcp portal"
+# /kit:techdoc
+compose_count=$(echo $compose_images | wc -w | tr -d ' ')
 
 cleanup() {
   status=$?
@@ -53,7 +60,7 @@ sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasu
 mkdir -p "$work/served" "$work/tmp" "$work/install"
 i=0
 : >"$work/images.lock"
-for image in api backup editor embedder mcp portal sandbox sandbox-launcher demo-portal; do
+for image in $release_images; do
   i=$((i + 1))
   echo "$images/$image:$tag@sha256:$(printf "%064d" "$i")" >>"$work/images.lock"
 done
@@ -63,9 +70,9 @@ echo "the release's trust root" >"$work/served/trusted_root.json"
 bundle() {
   printf 'subject=%s\nidentity=%s\nissuer=%s\n' "$2" "${3:-$identity}" "${4:-$issuer}" >"$work/served/$1.sigstore.json"
 }
-for image in api backup editor embedder mcp portal sandbox sandbox-launcher demo-portal; do bundle "$image" "$(digest_of "$image")"; done
+for image in $release_images; do bundle "$image" "$(digest_of "$image")"; done
 sums() {
-  for file in trusted_root.json api.sigstore.json backup.sigstore.json editor.sigstore.json embedder.sigstore.json mcp.sigstore.json portal.sigstore.json sandbox.sigstore.json sandbox-launcher.sigstore.json demo-portal.sigstore.json; do
+  for file in trusted_root.json $(for image in $release_images; do echo "$image.sigstore.json"; done); do
     echo "$(sha "$work/served/$file")  $file"
   done
 }
@@ -172,11 +179,11 @@ expect "no cosign: the signatures are not checked" "the check without cosign did
 echo "--- signed, with cosign: every signature verified, offline, from the release's files only"
 check with-cosign
 expect "every signature verified" "good signatures fail the check"
-for image in api editor backup mcp portal; do expect "$image: signature verified" "$image not verified"; done
-[ "$(grep -c ': signature verified$' "$work/out")" = 5 ] || fail "not the five images compose.yaml runs"
-[ "$(wc -l <"$work/curl.log" | tr -d ' ')" = 6 ] || fail "not the trust root and five bundles: $(cat "$work/curl.log")"
+for image in $compose_images; do expect "$image: signature verified" "$image not verified"; done
+[ "$(grep -c ': signature verified$' "$work/out")" = "$compose_count" ] || fail "not the images compose.yaml runs ($compose_images)"
+[ "$(wc -l <"$work/curl.log" | tr -d ' ')" = $((compose_count + 1)) ] || fail "not the trust root and a bundle per image: $(cat "$work/curl.log")"
 grep -Ev "^-fsSL -o ([a-z]+\.sigstore|trusted_root)\.json $release_url/([a-z]+\.sigstore|trusted_root)\.json$" "$work/curl.log" && fail "a download beyond the release's files"
-[ "$(wc -l <"$work/cosign.log" | tr -d ' ')" = 5 ] || fail "cosign not run once per image"
+[ "$(wc -l <"$work/cosign.log" | tr -d ' ')" = "$compose_count" ] || fail "cosign not run once per image"
 while read -r line; do
   case "$line" in
     "verify-blob-attestation --bundle "*" --trusted-root "*"/trusted_root.json --certificate-identity $identity --certificate-oidc-issuer $issuer --type $predicate --digest "*" --digestAlg sha256") ;;

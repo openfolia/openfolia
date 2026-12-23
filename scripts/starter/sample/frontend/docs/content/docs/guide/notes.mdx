@@ -1,0 +1,50 @@
+---
+title: 'Notes'
+description: 'Write short notes for your team, edit them and find them again.'
+articleId: 'guide.notes'
+---
+
+Notes are short texts for your team: a reminder, a decision, something to keep in mind. Everyone
+who may read notes sees them all. Notes are kept on the server, not in the content, so they are
+never part of a revision or a release.
+
+## Read the notes
+
+Choose **Notes** in the sidebar. The list shows the notes edited last first, each with its title,
+its first line and who wrote or last edited it. Choose a note to read it.
+
+To see only the notes you wrote, choose **Show**, then **Only mine**. **All notes** shows them all
+again.
+
+## Write a note
+
+1. Choose **New note**.
+2. Give it a **Title**, and write its **Text**: plain text, line breaks are kept.
+3. Choose **Save note**.
+
+A note holds at most 20,000 characters, unless your administrator set another limit. The count
+below the text shows how many it has.
+
+## Edit or delete a note
+
+1. Choose the note in the list.
+2. Change its title or text and choose **Save note**, or choose **Delete note** and confirm.
+
+Anyone who may write notes can edit or delete any note. When someone else edits or deletes a note
+you wrote, you get a notification. Choose which ones you get in your notification settings.
+
+### Someone else saved it
+
+If someone saved the note while you were editing it, your changes are not saved and the note says
+**Someone else saved this note**. Copy what you want to keep, then choose **Load current version**
+and make your changes again.
+
+## Who may do what
+
+| Permission    | What it allows                            |
+| ------------- | ----------------------------------------- |
+| `notes.read`  | Read every note.                          |
+| `notes.write` | Write notes, and edit or delete any note. |
+
+An administrator gives them to a role in **Admin**, **Roles**. A webhook can tell another system
+when a note is written (the `note.created` event), and every change is in the audit log.

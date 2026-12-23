@@ -6,9 +6,6 @@
 
 import {
   Module,
-  parseConfig,
-  ProjectConfig,
-  printConfig,
   printManifest,
   printModule,
   printTranslationRecord,
@@ -16,6 +13,11 @@ import {
   validateManifest,
   validateModule,
 } from '@openfolia/content-model';
+import {
+  parseConfig,
+  ProjectConfig,
+  printConfig,
+} from '@openfolia/project-config';
 import {
   ADJECTIVES,
   NOUNS,

@@ -20,6 +20,17 @@ export function isActor(actor: Actor, author: ChangeSetAuthor): boolean {
 }
 
 /**
+ * Whether `actor` reads `changeSet` (`GET /change-sets/{id}`): every holder
+ * of `content.read.draft`, and its author always (#126).
+ */
+export function readsChangeSet(
+  actor: Actor,
+  changeSet: Pick<ChangeSet, 'author'>,
+): boolean {
+  return readsChangeSets(actor) || isActor(actor, changeSet.author);
+}
+
+/**
  * Whether `changeSet`'s branch opens for `actor` as its author, without
  * `content.read.draft` (`AuthoredBranches`): they are its author and it
  * started from released content. A change set started from a draft (by

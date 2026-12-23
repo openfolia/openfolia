@@ -262,12 +262,14 @@ describe('a public sandbox (#826)', () => {
         'uploads',
       ],
       ['POST /branding/images', () => upload('/branding/images'), 'uploads'],
+      // kit:techdoc
       ['POST /imports', () => upload('/imports'), 'imports'],
       [
         'POST /imports/:id/apply',
         () => t.post('/imports/00000000-0000-7000-8000-000000000000/apply'),
         'imports',
       ],
+      // /kit:techdoc
       [
         'POST /translations/imports',
         () => upload('/translations/imports'),

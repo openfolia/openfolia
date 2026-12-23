@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseConfig, type ProjectConfig } from '@openfolia/content-model';
+import type { DitaProjectConfig as ProjectConfig } from '../lib/mapping.js';
+import { parseConfig } from './config.js';
 
 const FIXTURES = fileURLToPath(new URL('../fixtures/', import.meta.url));
 

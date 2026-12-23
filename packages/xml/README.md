@@ -1,8 +1,13 @@
 # @openfolia/xml
 
-A strict reader for XML from outside (`readXml`): the XLIFF import (`@openfolia/xliff`) and the DITA
-import (`@openfolia/dita`) read untrusted documents with it. Framework-free: no Node APIs, no
-dependencies.
+A strict reader for XML from outside (`readXml`): the XLIFF import (`@openfolia/xliff`) reads
+untrusted documents with it. Framework-free: no Node APIs, no dependencies.
+
+<!-- kit:techdoc -->
+
+The DITA import (`@openfolia/dita`) reads them with it too.
+
+<!-- /kit:techdoc -->
 
 ```ts
 const root = readXml(text); // throws XmlReadError with a `reason`
@@ -27,7 +32,7 @@ const root = readXml(text); // throws XmlReadError with a `reason`
   `#id`, a `url(…)` only to `url(#id)`, no `javascript:`/`data:`/`http(s):`, CSS escape or `@`.
   Throws `XmlReadError`, or `TypeError` for a root that is no SVG.
 - **A DOCTYPE naming an external DTD** (`readXml(text, limits, { doctype: 'external-id' })`, as
-  every DITA file has one): one `<!DOCTYPE name>`, `… SYSTEM "uri">` or `… PUBLIC "id" "uri">`
+  many XML formats have one): one `<!DOCTYPE name>`, `… SYSTEM "uri">` or `… PUBLIC "id" "uri">`
   before the root is skipped; its identifiers are never opened, so no DTD is read and no
   attribute default is filled in. An internal subset (`[ … ]`), a second declaration or one after
   the root stays `dtd-forbidden`. The default (`doctype: 'refuse'`) refuses any DOCTYPE.

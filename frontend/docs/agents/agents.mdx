@@ -242,10 +242,12 @@ else
       echo '%%SIGNATURE_SHA256_EDITOR%%  editor.sigstore.json' | shasum -a 256 -c - &&
       curl -fsSL -o backup.sigstore.json '%%RELEASE_URL%%/backup.sigstore.json' &&
       echo '%%SIGNATURE_SHA256_BACKUP%%  backup.sigstore.json' | shasum -a 256 -c - &&
-      curl -fsSL -o mcp.sigstore.json '%%RELEASE_URL%%/mcp.sigstore.json' &&
-      echo '%%SIGNATURE_SHA256_MCP%%  mcp.sigstore.json' | shasum -a 256 -c - &&
+      # kit:techdoc
       curl -fsSL -o portal.sigstore.json '%%RELEASE_URL%%/portal.sigstore.json' &&
-      echo '%%SIGNATURE_SHA256_PORTAL%%  portal.sigstore.json' | shasum -a 256 -c -
+      echo '%%SIGNATURE_SHA256_PORTAL%%  portal.sigstore.json' | shasum -a 256 -c - &&
+      # /kit:techdoc
+      curl -fsSL -o mcp.sigstore.json '%%RELEASE_URL%%/mcp.sigstore.json' &&
+      echo '%%SIGNATURE_SHA256_MCP%%  mcp.sigstore.json' | shasum -a 256 -c -
   ) || failed=1
   while read -r image digest; do
     [ "$failed" = 0 ] || break
@@ -271,7 +273,7 @@ fi
 
 On a system without `shasum`, use `sha256sum -c -` in its place, as in step 3.
 
-**Check:** it prints `<image>: signature verified` for `api`, `editor`, `backup`, `mcp` and `portal`, and then
+**Check:** it prints `<image>: signature verified` for `api`, `editor`, `backup`, `portal` and `mcp`, and then
 `every signature verified`. A `NOT verified`, a checksum that fails or a file that can't be
 downloaded means an image or a file is not the one this release's workflow signed: stop, show the
 person the output, and pull nothing. It may also print `this release is not signed` (go on), or
@@ -445,7 +447,7 @@ the MCP server, with a service account that may only read.
    cd ~/openfolia
    umask 077
    token=$(docker compose exec -T api node dist/database/service-token.main.js agent --role agent-reader --name mcp | grep -oE 'ccms_sat_[0-9a-f]{16}_[0-9a-f]{64}')
-   if [ ${#token} -eq 90 ]; then
+   if [ ${#token} -eq %%SERVICE_TOKEN_LENGTH%% ]; then
      printf '%s\n' "$token" > mcp-agent.token &&
        { echo "COMPOSE_PROFILES=mcp"; echo "OPENFOLIA_MCP_PORT=3200"; } >> .env &&
        echo "added the MCP settings"

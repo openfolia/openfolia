@@ -1,0 +1,58 @@
+# The starter (CONTRIBUTING.md, "Generate a starter"): run by hand before an extraction, it builds
+# the default starter (`pnpm starter:build`) and runs its own `pnpm check` (test, lint, typecheck
+# and build, every browser flow, the speed criteria), so what is extracted from this repository
+# passes its own checks. No pull request or merge starts it, and `merge:pr` here waits for no
+# check run (kit.config.json `mergeCheckRun` is null); a starter's own CI is its `check.yml`.
+#
+# - No secret and read-only permissions. It builds no image and pushes nothing: the starter's
+#   images are its own CI's. On the public copy the artifact (the browser flows' traces, with the
+#   test stack's own throwaway sessions) can be downloaded by anyone.
+name: starter
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starter-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NX_DAEMON: 'false'
+  NX_NO_CLOUD: 'true'
+
+jobs:
+  starter:
+    name: starter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: pnpm starter:build
+        run: pnpm starter:build "$RUNNER_TEMP/starter"
+      - name: the browser's system libraries
+        working-directory: ${{ runner.temp }}/starter/frontend/editor-e2e
+        # The browser itself is the e2e target's own dependency (`browsers`); this asks apt (with
+        # sudo) for the libraries it needs on this runner.
+        run: pnpm exec playwright install-deps chromium
+      - name: the starter's pnpm check
+        working-directory: ${{ runner.temp }}/starter
+        run: pnpm check
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: starter-browser-flows
+          path: ${{ runner.temp }}/starter/.local/editor-e2e/results
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7

@@ -1,7 +1,7 @@
 import { parse as parseYaml, stringify } from 'yaml';
+import type { z } from 'zod';
 import { DEFAULT_CALLOUT_LABEL_MIN_SIZE } from './callouts.js';
-import type { DitaMapping } from './dita.js';
-import type { IirdsMapping } from './iirds.js';
+import type { ConfigSection } from './config-sections.js';
 import {
   DEFAULT_MAX_HEADING_LEVEL,
   DEFAULT_PDF_STANDARD,
@@ -22,22 +22,31 @@ export class ConfigParseError extends Error {
   }
 }
 
-/** The configuration file (`openfolia.yaml`) as `ProjectConfig`; unknown keys are dropped. */
-export function parseConfig(source: string): ProjectConfig {
-  let data: unknown;
-  try {
-    data = parseYaml(source);
-  } catch (e) {
-    throw new ConfigParseError(`invalid YAML: ${(e as Error).message}`);
-  }
-  const result = ProjectConfig.safeParse(data);
-  if (!result.success) {
-    throw new ConfigParseError(
-      `invalid configuration: ${result.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ')}`,
-    );
-  }
-  return result.data;
+/** Reads the configuration file (`openfolia.yaml`) with `schema`, a `ProjectConfig`. */
+export function configParser<S extends z.ZodType>(schema: S) {
+  return (source: string): z.output<S> => {
+    let data: unknown;
+    try {
+      data = parseYaml(source);
+    } catch (e) {
+      throw new ConfigParseError(`invalid YAML: ${(e as Error).message}`);
+    }
+    const result = schema.safeParse(data);
+    if (!result.success) {
+      throw new ConfigParseError(
+        `invalid configuration: ${result.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`).join('; ')}`,
+      );
+    }
+    return result.data;
+  };
 }
+
+/**
+ * The configuration file (`openfolia.yaml`) as `ProjectConfig`: the core's sections; unknown
+ * keys, and the components' sections, are dropped. `@openfolia/project-config`'s reads them all.
+ */
+export const parseConfig: (source: string) => ProjectConfig =
+  configParser(ProjectConfig);
 
 /** The `languages` part: a direction only for a configured language, sorted by tag. */
 function languagesDoc(languages: ProjectConfig['languages']) {
@@ -58,9 +67,29 @@ function languagesDoc(languages: ProjectConfig['languages']) {
  * language not configured), output labels and directions sorted by language and key. Comments
  * and the file's own order are not kept: the
  * file is the configuration as stored, so `printConfig(parseConfig(t))`
- * is `t` for every `t` this prints.
+ * is `t` for every `t` this prints. The core's sections only: `@openfolia/project-config`'s
+ * prints the components' too.
  */
-export function printConfig(config: ProjectConfig): string {
+export const printConfig: (config: ProjectConfig) => string = configPrinter([]);
+
+/**
+ * Prints a configuration as `printConfig` does, then each of `sections` it has, in order, as the
+ * section prints it.
+ */
+export function configPrinter(sections: readonly ConfigSection[]) {
+  return (config: ProjectConfig): string => {
+    const doc = coreDoc(config);
+    for (const { key, print } of sections) {
+      const value = (config as Readonly<Record<string, unknown>>)[key];
+      // What the section's own schema read (left out: not printed).
+      if (value !== undefined) doc[key] = print(value as NonNullable<unknown>);
+    }
+    return stringify(doc, { lineWidth: 0 });
+  };
+}
+
+/** The core's sections of `printConfig`'s document. */
+function coreDoc(config: ProjectConfig): Record<string, unknown> {
   const option = ({ id, label }: { id: string; label: LocalizedText }) => ({
     id,
     label: printableText(label),
@@ -194,9 +223,7 @@ export function printConfig(config: ProjectConfig): string {
   }
   const delivery = printDelivery(config.delivery);
   if (delivery) doc['delivery'] = delivery;
-  if (config.iirds !== undefined) doc['iirds'] = printIirds(config.iirds);
-  if (config.dita !== undefined) doc['dita'] = printDita(config.dita);
-  return stringify(doc, { lineWidth: 0 });
+  return doc;
 }
 
 /**
@@ -272,79 +299,4 @@ function printDelivery(
     });
   if (manuals.length > 0) out['manuals'] = Object.fromEntries(manuals);
   return Object.keys(out).length > 0 ? out : undefined;
-}
-
-/** A record with its keys sorted, so the same mapping prints the same. */
-function sorted<T>(record: Readonly<Record<string, T>>): Record<string, T> {
-  return Object.fromEntries(
-    Object.keys(record)
-      .sort()
-      .map((key) => [key, record[key] as T]),
-  );
-}
-
-/** The iiRDS mapping in the schema's key order, maps sorted by key, empty maps left out. */
-function printIirds(mapping: IirdsMapping): Record<string, unknown> {
-  const doc: Record<string, unknown> = {
-    baseIri: mapping.baseIri,
-    documentTypes: [...mapping.documentTypes],
-  };
-  const maps = [
-    'manualDocumentTypes',
-    'moduleTypes',
-    'audiences',
-    'facets',
-    'variantAttributes',
-  ] as const;
-  for (const key of maps) {
-    const map = mapping[key];
-    if (Object.keys(map).length > 0) doc[key] = sorted<unknown>(map);
-  }
-  if (mapping.lifecyclePhases !== undefined) {
-    doc['lifecyclePhases'] = {
-      facet: mapping.lifecyclePhases.facet,
-      values: sorted(mapping.lifecyclePhases.values),
-    };
-  }
-  return doc;
-}
-
-/** The DITA mapping in the schema's key order, maps sorted by key, empty maps and the default left out. */
-function printDita(mapping: DitaMapping): Record<string, unknown> {
-  const doc: Record<string, unknown> = {};
-  for (const key of ['moduleTypes', 'outputclasses'] as const) {
-    if (Object.keys(mapping[key]).length > 0) doc[key] = sorted(mapping[key]);
-  }
-  if (mapping.defaultModuleType !== undefined) {
-    doc['defaultModuleType'] = mapping.defaultModuleType;
-  }
-  const profiling = Object.keys(mapping.profiling).sort();
-  if (profiling.length > 0) {
-    doc['profiling'] = Object.fromEntries(
-      profiling.map((key) => {
-        const target = mapping.profiling[
-          key
-        ] as DitaMapping['profiling'][string];
-        return [
-          key,
-          'audience' in target
-            ? { audience: sorted(target.audience) }
-            : {
-                variantAttribute: target.variantAttribute,
-                ...(target.values !== undefined &&
-                  Object.keys(target.values).length > 0 && {
-                    values: sorted(target.values),
-                  }),
-              },
-        ];
-      }),
-    );
-  }
-  for (const key of ['textKeys', 'hazardSymbols'] as const) {
-    if (Object.keys(mapping[key]).length > 0) doc[key] = sorted(mapping[key]);
-  }
-  if (mapping.ditavalDefault !== 'none') {
-    doc['ditavalDefault'] = mapping.ditavalDefault;
-  }
-  return doc;
 }

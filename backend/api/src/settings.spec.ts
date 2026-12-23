@@ -2,10 +2,12 @@ import { Env, validateEnv } from './config/env.js';
 import { REGISTERED_SETTINGS } from './settings.js';
 import { definedGroups } from '../tests/registered-groups.js';
 
-// Every setting the server read before the components registered their own: the same names
-// (the settings reference documents them from `.env.example`). Their defaults and checks are
-// held by `config/env.spec.ts`.
-const TODAY = [
+// Every setting the platform reads itself (`config/env.ts`): with the components' registered ones,
+// the names the server read before the components registered their own (the settings reference
+// documents them from `.env.example`). Their defaults and checks are held by
+// `config/env.spec.ts`; each component's spec (`<component>/<component>.settings.spec.ts`) holds
+// its own names, defaults and checks.
+const PLATFORM = [
   'CCMS_API_TOKEN',
   'CCMS_ATTACHMENT_TYPES_ALLOW',
   'CCMS_ATTACHMENT_TYPES_DENY',
@@ -39,10 +41,6 @@ const TODAY = [
   'CCMS_DELIVERY_MAX_ACCESS',
   'CCMS_DELIVERY_PER_MINUTE',
   'CCMS_DELIVERY_SHARED_MAX_AGE',
-  'CCMS_DITA_SENDS_PER_ACTOR',
-  'CCMS_DITA_SEND_IDLE_TIMEOUT_MS',
-  'CCMS_DITA_SEND_MIN_BYTES_PER_SECOND',
-  'CCMS_DITA_SEND_TIMEOUT_MS',
   'CCMS_DOCS_URL',
   'CCMS_EDITOR_ORIGINS',
   'CCMS_EDITOR_URL',
@@ -57,16 +55,6 @@ const TODAY = [
   'CCMS_FIRST_ADMIN_EMAIL',
   'CCMS_FIRST_ADMIN_LINK_LOG',
   'CCMS_FIRST_ADMIN_NAME',
-  'CCMS_IMPORT_COMMIT_BYTES',
-  'CCMS_IMPORT_COMMIT_FILES',
-  'CCMS_IMPORT_CONVERT_MAX_MEMORY_MB',
-  'CCMS_IMPORT_CONVERT_TIMEOUT_MS',
-  'CCMS_IMPORT_MAX_BYTES',
-  'CCMS_IMPORT_MAX_DOCUMENT_BYTES',
-  'CCMS_IMPORT_MAX_FILES',
-  'CCMS_IMPORT_MAX_JSON_DEPTH',
-  'CCMS_IMPORT_MAX_PATH_DEPTH',
-  'CCMS_IMPORT_MAX_UNPACKED_BYTES',
   'CCMS_INVITE_DAYS',
   'CCMS_JOBS_POLL_MS',
   'CCMS_JOBS_POOL_MAX',
@@ -95,10 +83,6 @@ const TODAY = [
   'CCMS_OIDC_NAME',
   'CCMS_OIDC_REDIRECT_URL',
   'CCMS_OIDC_SCOPES',
-  'CCMS_PACKAGE_SENDS_PER_ACTOR',
-  'CCMS_PACKAGE_SEND_IDLE_TIMEOUT_MS',
-  'CCMS_PACKAGE_SEND_MIN_BYTES_PER_SECOND',
-  'CCMS_PACKAGE_SEND_TIMEOUT_MS',
   'CCMS_PASSWORD_FAILURES_MAX',
   'CCMS_PASSWORD_FAILURES_WINDOW_MS',
   'CCMS_PASSWORD_SIGN_IN',
@@ -160,11 +144,6 @@ const TODAY = [
   'CCMS_SOURCE_URL',
   'CCMS_STORAGE_LIMIT_BYTES',
   'CCMS_STORAGE_RECOUNT_HOURS',
-  'CCMS_STYLE_REVIEW_API_KEY',
-  'CCMS_STYLE_REVIEW_MODEL',
-  'CCMS_STYLE_REVIEW_PER_MINUTE',
-  'CCMS_STYLE_REVIEW_TIMEOUT_MS',
-  'CCMS_STYLE_REVIEW_URL',
   'CCMS_TRUST_PROXY',
   'CCMS_WEBHOOKS_ALLOW_HTTP',
   'CCMS_WEBHOOKS_ALLOW_PRIVATE',
@@ -177,29 +156,6 @@ const TODAY = [
   'PORT',
 ];
 
-// The settings of the documentation domain's components, which they now register themselves.
-const REGISTERED = {
-  imports: [
-    'CCMS_IMPORT_MAX_BYTES',
-    'CCMS_IMPORT_MAX_FILES',
-    'CCMS_IMPORT_MAX_UNPACKED_BYTES',
-    'CCMS_IMPORT_MAX_PATH_DEPTH',
-    'CCMS_IMPORT_MAX_JSON_DEPTH',
-    'CCMS_IMPORT_MAX_DOCUMENT_BYTES',
-    'CCMS_IMPORT_CONVERT_MAX_MEMORY_MB',
-    'CCMS_IMPORT_CONVERT_TIMEOUT_MS',
-    'CCMS_IMPORT_COMMIT_FILES',
-    'CCMS_IMPORT_COMMIT_BYTES',
-  ],
-  'style-review': [
-    'CCMS_STYLE_REVIEW_URL',
-    'CCMS_STYLE_REVIEW_API_KEY',
-    'CCMS_STYLE_REVIEW_MODEL',
-    'CCMS_STYLE_REVIEW_PER_MINUTE',
-    'CCMS_STYLE_REVIEW_TIMEOUT_MS',
-  ],
-};
-
 const base = {
   CCMS_CONTENT_DIR: '/srv/content',
   CCMS_API_TOKEN: 'x'.repeat(32),
@@ -209,15 +165,16 @@ const base = {
 };
 
 describe('the registered settings', () => {
-  it('reads exactly the settings there were', () => {
-    expect(Object.keys(Env.shape).sort()).toEqual(TODAY);
+  it('reads exactly the platform’s settings and the registered ones', () => {
+    expect(Object.keys(Env.shape).sort()).toEqual(
+      [
+        ...PLATFORM,
+        ...REGISTERED_SETTINGS.names.map(({ name }) => name),
+      ].sort(),
+    );
   });
 
-  it('holds each component’s own, with the component that registers it', () => {
-    const byGroup: Record<string, string[]> = {};
-    for (const { name, group } of REGISTERED_SETTINGS.names)
-      (byGroup[group] ??= []).push(name);
-    expect(byGroup).toEqual(REGISTERED);
+  it('holds each component’s own, with its schema', () => {
     for (const { name } of REGISTERED_SETTINGS.names)
       expect(Env.shape[name as keyof typeof Env.shape], name).toBe(
         REGISTERED_SETTINGS.shape[name],

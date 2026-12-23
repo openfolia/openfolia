@@ -55,7 +55,7 @@ describe('readXml', () => {
 
     it('skips a declaration with an external identifier, never opening it', () => {
       for (const doctype of [
-        '<!DOCTYPE topic PUBLIC "-//OASIS//DTD DITA Topic//EN" "topic.dtd">',
+        '<!DOCTYPE topic PUBLIC "-//EXAMPLE//DTD Topic//EN" "topic.dtd">',
         "<!DOCTYPE topic SYSTEM 'file:///etc/passwd'>",
         '<!DOCTYPE topic>',
         '<!DOCTYPE topic\n  PUBLIC "-//X//EN"\n  "http://example.invalid/x.dtd" >',

@@ -53,6 +53,24 @@ können einen ausschalten, aber die Seite sagt dann, was Ihnen entgeht.
 Eines lässt sich nicht wählen: Wird das [Notfallkonto](/de/guide/admin/single-sign-on) verwendet,
 finden es alle Admins in der Glocke und bekommen eine E-Mail, was immer sie eingestellt haben.
 
+## Wer eine Benachrichtigung bekommt
+
+Eine Benachrichtigung geht nur an Personen, die öffnen können, worum es geht, und zwar in dem
+Moment, in dem sie verschickt wird:
+
+- **Ein aktives Konto mit einer Rolle.** Wer deaktiviert ist oder keine Rolle mehr hat, bekommt
+  nichts, weder in der Glocke noch per E-Mail, bis das Konto reaktiviert ist oder wieder eine
+  Rolle hat. Was in der Zwischenzeit geschah, wird nicht nachgeschickt.
+- **Wer es noch lesen darf.** Eine Überarbeitung: ihr Autor oder wer Überarbeitungen liest. Eine
+  Veröffentlichung: wer veröffentlichte Inhalte liest; eine Datei einer Veröffentlichung, die
+  nicht erstellt werden konnte, nur wer auch diese Anleitung liest. Ein Übersetzungsimport: wer
+  ihn hochgeladen hat, solange er Übersetzungen noch verwalten darf. Ein Backup: wer die
+  Berechtigung für Backups hat. Hat sich Ihr Zugriff geändert, nachdem es geschah, werden Sie
+  nicht mehr benachrichtigt.
+
+Der Hinweis auf die Verwendung des Notfallkontos geht an alle, die bei der Anmeldung Admins waren
+und noch ein aktives Konto haben, was immer ihre Rolle jetzt erlaubt.
+
 ## Alles pausieren oder ausschalten
 
 Zwei Schalter oben auf der Seite:
@@ -104,8 +122,9 @@ einschalten.
 - **E-Mail ist auf dem Server ausgeschaltet.** Die Seite sagt das und nennt den Grund. Ihre
   Auswahl gilt weiter für die Glocke, und nichts wartet darauf, später gesendet zu werden.
 - **Ihr Konto hat keine E-Mail-Adresse.** Auch das sagt die Seite.
-- **Sie haben den Zugriff verloren.** Der Zugriff wird beim Senden erneut geprüft: Können Sie die
-  Überarbeitung nicht mehr lesen, bekommen Sie keine E-Mail dazu.
+- **Sie haben den Zugriff verloren.** Der Zugriff wird beim Senden für jede Art erneut geprüft:
+  Können Sie nicht mehr lesen, worum es geht, oder wurde Ihr Konto deaktiviert, bekommen Sie keine
+  E-Mail dazu.
 - **Sie haben die Grenze pro Stunde erreicht.** Die übrigen kommen in der täglichen
   Zusammenfassung.
 - **E-Mails sind pausiert**, oder die Art steht auf **Nur in der App** oder **Aus**.

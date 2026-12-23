@@ -98,7 +98,9 @@ describe('release-signatures (#745)', () => {
         `editor ${hex(IMAGES.indexOf('editor') + 1)}`,
         `backup ${hex(IMAGES.indexOf('backup') + 1)}`,
         `mcp ${hex(IMAGES.indexOf('mcp') + 1)}`,
+        // kit:techdoc
         `portal ${hex(IMAGES.indexOf('portal') + 1)}`,
+        // /kit:techdoc
       ].join('\n'),
     );
     expect(() =>
@@ -416,9 +418,9 @@ echo '{"certificateAuthorities":[{"uri":"fulcio.githubapp.com"}]}'`,
       lock,
       {
         ...Object.fromEntries(IMAGES.map((i) => [i, digestOf(i)])),
-        sandbox: `amd64-only:${digestOf('sandbox')}`,
+        editor: `amd64-only:${digestOf('editor')}`,
       },
-      /sandbox:v1.2.3 is no index of linux\/amd64 and linux\/arm64/,
+      /editor:v1.2.3 is no index of linux\/amd64 and linux\/arm64/,
     ],
     [
       'an image that is no release image',

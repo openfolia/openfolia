@@ -24,6 +24,17 @@ function sharedSettings(): string[] {
 }
 
 describe('deploy/compose.demo.yaml', () => {
+  // The idle sandbox-image service keeps the image the agent starts on the host, so a prune never
+  // removes it (#1016): it protects nothing unless it names that same image.
+  it('keeps the image the agent starts sandboxes from', () => {
+    const { agent, 'sandbox-image': keep } = compose.services as Record<
+      string,
+      { image?: string; environment?: Record<string, string> }
+    >;
+    expect(keep?.image).toBeTruthy();
+    expect(keep?.image).toBe(agent.environment?.CCMS_LAUNCHER_SANDBOX_IMAGE);
+  });
+
   // The agent, not the launcher, starts each sandbox (backend/sandbox-launcher/src/agent.ts), so the
   // portal's address the sandbox's banner links has to reach the agent too (#837).
   it("gives the agent the portal's address, as the launcher has it", () => {

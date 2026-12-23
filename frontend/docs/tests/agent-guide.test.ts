@@ -28,7 +28,19 @@ const compose = readFileSync(
 );
 /** A release's images.lock (#739): every image by a digest of its own. */
 const lockOf = (images: string, tag: string) =>
-  ['api', 'backup', 'editor', 'embedder', 'mcp', 'portal', 'sandbox']
+  [
+    'api',
+    'backup',
+    'editor',
+    'embedder',
+    'mcp',
+    // kit:techdoc
+    'portal',
+    // /kit:techdoc
+    // kit:never
+    'sandbox',
+    // /kit:never
+  ]
     .map(
       (image, i) =>
         `${images}/${image}:${tag}@sha256:${String(i + 1).repeat(64)}`,
@@ -100,7 +112,9 @@ describe('the agent guide (#423)', () => {
         ['editor', 'editor', '3'],
         ['backup', 'backup', '2'],
         ['mcp', 'mcp', '5'],
+        // kit:techdoc
         ['portal', 'portal', '6'],
+        // /kit:techdoc
       ])
         expect(commands).toContain(
           `\n${service} ghcr.io/openfolia/openfolia/${image}@sha256:${digit.repeat(64)} ghcr.io/openfolia/openfolia/${image}:v1.2.3@sha256:${digit.repeat(64)}\n`,
@@ -118,7 +132,7 @@ describe('the agent guide (#423)', () => {
     expect(grep).not.toBeNull();
     const kept = new RegExp(grep![1]!).exec(`A token: ${token}\n`)?.[0];
     expect(kept).toBe(token);
-    expect(template('en')).toContain(`[ \${#token} -eq ${token.length} ]`);
+    expect(render('en')).toContain(`[ \${#token} -eq ${token.length} ]`);
   });
 
   it('gives the agent the same commands in both languages', () => {
@@ -412,10 +426,14 @@ const signatureSums = [
   'editor',
   'embedder',
   'mcp',
+  // kit:techdoc
   'portal',
+  // /kit:techdoc
+  // kit:never
   'sandbox',
   'sandbox-launcher',
   'demo-portal',
+  // /kit:never
 ]
   .map(
     (file, i) =>
@@ -452,7 +470,9 @@ describe('the agent guide, signatures (#745)', () => {
         ['editor.sigstore.json', 'd'],
         ['backup.sigstore.json', 'c'],
         ['mcp.sigstore.json', 'f'],
+        // kit:techdoc
         ['portal.sigstore.json', '0'],
+        // /kit:techdoc
       ]) {
         expect(block).toContain(
           `curl -fsSL -o ${file} '${releaseUrl}/${file}'`,
@@ -472,9 +492,16 @@ describe('the agent guide, signatures (#745)', () => {
       expect(block).toContain(`--type ${SIGNATURE_PREDICATE} `);
       expect(block).toContain('--trusted-root "$dir/trusted_root.json"');
       // Against the digests the release pins: images.lock's.
-      expect(block).toContain(
-        `\napi ${'1'.repeat(64)}\neditor ${'3'.repeat(64)}\nbackup ${'2'.repeat(64)}\nmcp ${'5'.repeat(64)}\nportal ${'6'.repeat(64)}\nEOF\n`,
-      );
+      const pinned = [
+        `api ${'1'.repeat(64)}`,
+        `editor ${'3'.repeat(64)}`,
+        `backup ${'2'.repeat(64)}`,
+        `mcp ${'5'.repeat(64)}`,
+        // kit:techdoc
+        `portal ${'6'.repeat(64)}`,
+        // /kit:techdoc
+      ];
+      expect(block).toContain(`\n${pinned.join('\n')}\nEOF\n`);
       // Before the first pull.
       expect(page.indexOf('verify-blob-attestation')).toBeLessThan(
         page.indexOf('docker compose pull'),
@@ -620,10 +647,14 @@ describe('the release settings, signatures (#745)', () => {
         editor: 'd'.repeat(64),
         embedder: 'e'.repeat(64),
         mcp: 'f'.repeat(64),
+        // kit:techdoc
         portal: '0'.repeat(64),
+        // /kit:techdoc
+        // kit:never
         sandbox: '1'.repeat(64),
         'sandbox-launcher': '2'.repeat(64),
         'demo-portal': '3'.repeat(64),
+        // /kit:never
       },
       identity:
         'https://github.com/openfolia/openfolia/.github/workflows/images.yml@refs/tags/v1.2.3',

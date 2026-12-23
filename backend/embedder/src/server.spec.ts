@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net';
-import type { Server } from 'node:http';
+import type { ClientRequest, Server } from 'node:http';
 import { request as httpRequest } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FakeModel } from '../tests/fake-model.js';
@@ -125,29 +125,44 @@ describe('POST /v1/embeddings', () => {
 
   it('refuses a body over the limit, declared or streamed, without reading it all', async () => {
     const model = new FakeModel();
-    const base = await start(model);
-    const big = 'x'.repeat(MAX_BODY_BYTES + 1);
-    expect((await post(base, big)).status).toBe(413);
+    await start(model);
     const { port } = server!.address() as AddressInfo;
-    const status = await new Promise<number>((resolve, reject) => {
-      const req = httpRequest(
-        {
-          host: '127.0.0.1',
-          port,
-          path: '/v1/embeddings',
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' }, // chunked: no length
-        },
-        (res) => {
-          res.resume();
-          resolve(res.statusCode ?? 0);
-        },
-      );
-      req.on('error', reject);
-      req.write('x'.repeat(MAX_BODY_BYTES));
-      req.end('xx');
-    });
-    expect(status).toBe(413);
+    // A raw request, not fetch: the answer comes while the client may still be sending, and
+    // fetch then fails on the closed connection (ECONNRESET) instead of reading the 413.
+    const send = (
+      headers: Record<string, string | number>,
+      write: (req: ClientRequest) => void,
+    ) =>
+      new Promise<number>((resolve, reject) => {
+        const req = httpRequest(
+          {
+            host: '127.0.0.1',
+            port,
+            path: '/v1/embeddings',
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...headers },
+          },
+          (res) => {
+            res.resume();
+            resolve(res.statusCode ?? 0);
+          },
+        );
+        req.on('error', reject);
+        write(req);
+      });
+    // Declared: refused on the header, before a byte of the body is read.
+    expect(
+      await send({ 'Content-Length': MAX_BODY_BYTES + 1 }, (req) =>
+        req.write('{'),
+      ),
+    ).toBe(413);
+    // Streamed (chunked: no length): refused once it passes the limit.
+    expect(
+      await send({}, (req) => {
+        req.write('x'.repeat(MAX_BODY_BYTES));
+        req.end('xx');
+      }),
+    ).toBe(413);
     expect(model.calls).toEqual([]);
   });
 

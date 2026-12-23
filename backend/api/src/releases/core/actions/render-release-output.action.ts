@@ -3,7 +3,6 @@ import type { UnguardedAction } from '../../../access/core/policy.js';
 import {
   ContendedError,
   DomainError,
-  NotFoundError,
   TooManyRequestsError,
   UnavailableError,
 } from '../../../base/core/errors.js';
@@ -14,24 +13,17 @@ import {
 } from '../../../base/core/unit-of-work.js';
 import { BlobStore } from '../../../blobs/core/blob-store.js';
 import { StorageQuota } from '../../../storage-usage/core/storage-quota.js';
-import { OpenSnapshotAction } from '../../../content/core/actions/open-snapshot.action.js';
-import type { ReleaseFacts } from '../../../content/core/readable-content.js';
-import { RenderManualPdfAction } from '../../../manuals/core/actions/render-manual-pdf.action.js';
 import type { Release } from '../release.js';
-import { RELEASE_READER } from '../release-changes.js';
 import { ReleaseEvents } from '../release-events.js';
 import {
   MAX_ERROR_DETAIL,
-  MAX_OUTPUT_BYTES,
   type OutputError,
-  outputRenderer,
   type ReleaseOutput,
 } from '../release-output.js';
+import { ReleaseOutputHandlers } from '../release-output-handler.js';
 import { ReleaseOutputStore } from '../release-output-store.js';
 import { ReleaseStore } from '../release-store.js';
 import { ScheduleReleaseOutputsAction } from './schedule-release-outputs.action.js';
-import { BuildOfflinePackageAction } from './build-offline-package.action.js';
-import { OFFLINE_PACKAGE_TYPE } from '../offline-package.js';
 
 /** An error as an output keeps it: its code and a text safe to show its readers. */
 export function outputErrorOf(error: unknown): OutputError {
@@ -79,19 +71,6 @@ function outputEventPayload(
  */
 function wasToldFailed(before: ReleaseOutput): boolean {
   return before.state === 'failed' || before.retries > 0;
-}
-
-/**
- * What a release's PDF prints of its release (#395): its revision as its name (`2.3`) and the
- * day it was published (`YYYY-MM-DD`, UTC), so the same release always prints the same.
- */
-export function releaseFacts(
-  release: Pick<Release, 'revision' | 'publishedAt'>,
-): ReleaseFacts {
-  return {
-    name: release.revision,
-    date: release.publishedAt.toISOString().slice(0, 10),
-  };
 }
 
 /** How often a render stores and records its file before the job retries (#593). */
@@ -193,11 +172,10 @@ export class FailReleaseOutputAction implements UnguardedAction {
 }
 
 /**
- * Renders one output of a release (#249), the `release.outputs` job:
- * the manual at the release's tag (its commit, never `main`), as a
- * service whose scope is the manual's audience (`outputRenderer`): the
- * same file for every reader who may read the manual, and the same bytes
- * however often it is rendered. The PDF goes into the blob store
+ * Renders one output of a release (#249), the `release.outputs` job: its
+ * file made by the handler of its kind (`ReleaseOutputHandlers`, #990; a
+ * PDF is the manual at the release's tag as its audience reads it, the same
+ * bytes however often it is rendered). The file goes into the blob store
  * (content-addressed), and the row becomes `done` with its hash and size.
  *
  * **At least once, idempotent:** a `done` or `failed` output is left
@@ -225,15 +203,13 @@ export class RenderReleaseOutputAction implements UnguardedAction {
   constructor(
     private readonly outputs: ReleaseOutputStore,
     private readonly releases: ReleaseStore,
-    private readonly openSnapshot: OpenSnapshotAction,
-    private readonly renderPdf: RenderManualPdfAction,
+    private readonly handlers: ReleaseOutputHandlers,
     private readonly blobs: BlobStore,
     private readonly fail: FailReleaseOutputAction,
     private readonly unit: UnitOfWork,
     private readonly quota: StorageQuota,
     private readonly schedule: ScheduleReleaseOutputsAction,
     private readonly events: ReleaseEvents,
-    private readonly packages: BuildOfflinePackageAction,
   ) {}
 
   async handle({
@@ -289,7 +265,7 @@ export class RenderReleaseOutputAction implements UnguardedAction {
       // exactly them that nothing used): then they are stored again and
       // recorded again, once; gone twice, the job retries.
       for (let attempt = 1; ; attempt++) {
-        const file = await this.store(pdf);
+        const file = await this.store(output, pdf);
         try {
           await this.unit.run((tx) =>
             this.record(tx, output, release, source, file),
@@ -328,13 +304,14 @@ export class RenderReleaseOutputAction implements UnguardedAction {
       await this.schedule.handle(release);
       return;
     }
+    const handler = this.handlers.of(output.kind);
     try {
       for (let attempt = 1; ; attempt++) {
         const stored = await this.blobs.put(
-          this.packages.stream(release, output, signal),
+          handler.build(release, output, signal),
           {
-            contentType: OFFLINE_PACKAGE_TYPE,
-            maxBytes: this.packages.maxBytes,
+            contentType: handler.contentType,
+            maxBytes: handler.maxBytes,
           },
         );
         if (stored.created) await this.countPdf(stored.size);
@@ -362,15 +339,17 @@ export class RenderReleaseOutputAction implements UnguardedAction {
     await this.schedule.handle(release);
   }
 
-  /** Puts `pdf` into the blob store; its hash and size. */
+  /** Puts `pdf`, the file of `output`, into the blob store; its hash and size. */
   private async store(
+    output: ReleaseOutput,
     pdf: Uint8Array,
   ): Promise<{ sha256: string; size: number }> {
+    const { contentType, maxBytes } = this.handlers.of(output.kind);
     const stored = await this.blobs.put(
       (async function* () {
         yield pdf;
       })(),
-      { contentType: 'application/pdf', maxBytes: MAX_OUTPUT_BYTES },
+      { contentType, maxBytes },
     );
     // The bytes are stored now, whichever row ends up naming them.
     if (stored.created) await this.countPdf(stored.size);
@@ -544,39 +523,22 @@ export class RenderReleaseOutputAction implements UnguardedAction {
     throw error;
   }
 
-  /** The PDF of `output`, rendered at the release's tag as the manual's audience reads it. */
+  /**
+   * The file of `output` made at `release`'s tag by its kind's handler, whole: held to be
+   * stored, and stored again should its bytes be removed meanwhile (#593).
+   */
   private async render(
     release: Release,
     output: ReleaseOutput,
   ): Promise<Uint8Array> {
-    const open = async (actor: typeof RELEASE_READER) => {
-      const content = await this.openSnapshot.handle({
-        actor,
-        ref: release.tag,
-      });
-      if (content.commit !== release.commit) {
-        throw new NotFoundError(`The tag of release ${release.id} moved.`);
-      }
-      return content;
-    };
-    const all = await open(RELEASE_READER);
-    const config = await all.config();
-    const actor = outputRenderer(output.audience, config);
-    const snapshot = await open(actor);
-    // As planned: outputs share a file only where they print the same code.
-    const qrCode = output.qrCode ?? undefined;
-    const { pdf } = await this.renderPdf.handle({
-      actor,
-      snapshot,
-      id: output.manualId,
-      variant: output.variant,
-      lang: output.lang,
-      ...(qrCode && { qrCode }),
-      // What its page design prints of the release (#395): its revision and its date.
-      release: releaseFacts(release),
-      // Bulk work: after what readers wait for, and kept out of their cache.
-      background: true,
-    });
-    return pdf;
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of this.handlers
+      .of(output.kind)
+      .build(release, output)) {
+      chunks.push(chunk);
+    }
+    return chunks.length === 1
+      ? (chunks[0] as Uint8Array)
+      : Buffer.concat(chunks);
   }
 }

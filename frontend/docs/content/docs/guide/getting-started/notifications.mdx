@@ -52,6 +52,22 @@ One thing is not for choosing: when the
 [emergency account](/guide/admin/single-sign-on) is used, every administrator finds it in the bell
 and gets an email, whatever they set.
 
+## Who gets a notification
+
+A notification goes only to people who can open what it is about, at the moment it goes:
+
+- **An active account with a role.** A deactivated person, or one left with no role, gets
+  nothing, in the bell or by email, until they are reactivated or given a role again. What
+  happened meanwhile is not sent later.
+- **Who may still read it.** A revision: its author, or someone who reads revisions. A release:
+  someone who reads released content; a file of a release that failed, only who also reads that
+  manual. A translation import: its importer, while they may still manage translations. A backup:
+  who has the permission for backups. If your access changed after it happened, you are not told
+  of it.
+
+The notice of the emergency account's use goes to every administrator at the time of the sign-in
+who still has an active account, whatever their role holds now.
+
 ## Pause or turn off everything
 
 Two switches at the top of the page:
@@ -102,8 +118,8 @@ again on the **Notifications** page.
 - **Email is off on the server.** The page says so and why. Your choices still apply to the
   bell, and nothing waits to be emailed later.
 - **Your account has no email address.** The page says so too.
-- **You lost access.** Access is checked again when the email goes: if you can no longer read
-  that revision, you get no email about it.
+- **You lost access.** Access is checked again when the email goes, for every kind: if you can no
+  longer read what it is about, or your account was deactivated, you get no email about it.
 - **You reached the hourly limit.** The rest come in the daily summary.
 - **Email is paused**, or the kind is set to **In the app only** or **Off**.
 

@@ -1,7 +1,7 @@
 # The container images (Dockerfile, deploy/README.md): CI builds them, servers only run them.
 #
 # - Pull requests: build the affected images, each for linux/amd64 and linux/arm64 on a runner of
-#   that architecture (#827), test the sandbox image (deploy/sandbox-test.sh), and start the
+#   that architecture (#827), run the test of an image that has its own, and start the
 #   compose stack from scratch on both architectures (deploy/smoke-test.sh) and with the one
 #   self-host command (deploy/self-host-test.sh). Nothing is pushed.
 # - A merge to main: the same, then push the affected images to the GitHub container
@@ -67,11 +67,8 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        # The images and their "affected" rule are in scripts/images-plan.mjs (tested in
-        # scripts/__tests__/images-plan.test.ts): api, backup (the API image plus the Postgres
-        # client, so whatever rebuilds the API rebuilds it), editor, embedder (the local embedding
-        # worker, #532), mcp, portal (#819), sandbox (the public sandbox, #827), and the public
-        # demo's sandbox-launcher and demo-portal (#828).
+        # The images are listed, each with what it is, in scripts/images.json; their "affected"
+        # rule is in scripts/images-plan.mjs (tested in scripts/__tests__/images-plan.test.ts).
         run: |
           if [ "$EVENT" = pull_request ]; then
             base=$PR_BASE
@@ -99,7 +96,7 @@ jobs:
 
   # Every image for both architectures (#827), each built natively: linux/amd64 on ubuntu-24.04,
   # linux/arm64 on GitHub's Arm runner, ubuntu-24.04-arm (no emulation). A leg loads its build to
-  # check it (the sandbox image is started and tested here too, deploy/sandbox-test.sh); on a push
+  # check it (an image with a test of its own is started and tested here too); on a push
   # it pushes its image by digest alone, with an SBOM and provenance, and `merge` makes the tags
   # one multi-platform index of the two.
   build:
@@ -142,6 +139,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
           cache-to: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }},mode=max
+      # kit:never
       # The sandbox image as the launcher runs it (#827): ready in time, each demo person, a change
       # made and reviewed, a release and its PDF, no route out. Shared runners vary in speed (the
       # arm64 one took 5.2 s once), so CI allows 10 s; the target on a host stays 5 s (the default).
@@ -158,6 +156,7 @@ jobs:
         env:
           LAUNCHER_IMAGE: openfolia-ci/sandbox-launcher:check
         run: deploy/launcher-test.sh
+      # /kit:never
       - if: github.event_name == 'push'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -521,7 +520,13 @@ jobs:
           # its tag, and the digest its build leg pushed and the registry names for the tag now.
           # Anything else, and an image missing or named twice, signs nothing.
           repository="$REGISTRY/$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')/openfolia"
-          release_images="api backup editor embedder mcp portal sandbox sandbox-launcher demo-portal"
+          release_images="api backup editor embedder mcp"
+          # kit:techdoc
+          release_images+=" portal"
+          # /kit:techdoc
+          # kit:never
+          release_images+=" sandbox sandbox-launcher demo-portal"
+          # /kit:never
           targets="$RUNNER_TEMP/targets"
           : >"$targets"
           while read -r line; do

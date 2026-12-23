@@ -9,13 +9,12 @@ export * from './lib/deprecation.js';
 export * from './lib/config.js';
 export * from './lib/delivery.js';
 export * from './lib/direction.js';
-export * from './lib/dita.js';
-export * from './lib/iirds.js';
 export {
   ConfigParseError,
   parseConfig,
   printConfig,
 } from './lib/config-yaml.js';
+export * from './lib/config-sections.js';
 export * from './lib/labels.js';
 export * from './lib/facets.js';
 export * from './lib/walk.js';

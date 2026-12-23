@@ -55,7 +55,17 @@ describe('the rail groups (#591)', () => {
   it('puts every page in one of five groups, in rail order', () => {
     expect(groupsFor(ALL_PERMISSIONS)).toEqual([
       ['people', ['users', 'roles', 'group-mappings', 'service-accounts']],
-      ['content', ['settings', 'variants', 'page-designs', 'import']],
+      [
+        'content',
+        [
+          'settings',
+          'variants',
+          'page-designs',
+          // kit:techdoc
+          'import',
+          // /kit:techdoc
+        ],
+      ],
       ['look', ['branding']],
       ['integrations', ['webhooks']],
       ['operations', ['system', 'backups', 'audit']],

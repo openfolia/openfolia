@@ -5,8 +5,9 @@ articleId: 'guide.admin.import'
 ---
 
 The **Import** page brings content from elsewhere into the project without a terminal: an import
-bundle of the [import format](/guide/integrations/import-format), or a
-[DITA project](/guide/integrations/dita-import). Nothing changes until you import, and an import
+bundle of the [import format](/guide/integrations/import-format), a
+[DITA project](/guide/integrations/dita-import) or a [Word document](/guide/integrations/word-import).
+Nothing changes until you import, and an import
 goes into a new revision, reviewed like any other.
 
 It needs a role with **admin.roles**; importing also needs **content.edit**. Each item is checked
@@ -20,7 +21,8 @@ written. Without **admin.roles** the page is not in the Admin rail.
 1. Open **Admin**, then **Import**.
 2. Under **1. Importer**, choose what the file is. **Import bundle**, the documented format, comes
    first; **How to write a bundle** opens its guide page.
-3. Under **2. File**, drop the ZIP file on the page, or choose it. The page says how large a file
+3. Under **2. File**, drop the file on the page, or choose it: a ZIP file, or a `.docx` file for
+   **Word document**. The page says how large a file
    the server takes; a larger one is refused at once, before anything is sent.
 4. Under **3. Options**, fill in the importer's own options, if it has any. Tick **Update existing
    modules and manuals** to update what exists already; without it, those are skipped.
@@ -35,6 +37,8 @@ and Enter or Space on the file field opens the file dialog.
   blocks are kept verbatim (content the converter could not map, kept as it was).
 - **About the bundle:** findings about the file as a whole, and the converter's notes about source
   items that became nothing. It opens by itself when the bundle has an error.
+- **What was not kept as it was** (a Word document): every place the conversion changed or left
+  out, with how often and in which module; it scrolls in its own frame.
 - **The items:** every module (per language), manual and file, with its result, its new ID beside
   its ID in the source system, and the reasons and notes. **Show** filters them by result; the
   table pages, and the filter and the page are kept in the address.

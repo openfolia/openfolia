@@ -223,8 +223,8 @@ export interface Stack {
    */
   readonly signInEditorUrl: string;
   /**
-   * The editor in front of an API in a public sandbox (#826): demo mode, uploads, imports and
-   * outbound refused. Empty when the stack was started without it (`sandbox: false`).
+   * The editor in front of an API in a public sandbox (#826): demo mode, with uploads,
+   * outbound and the rest a sandbox turns off refused. Empty when the stack was started without it (`sandbox: false`).
    */
   readonly sandboxEditorUrl: string;
   /**

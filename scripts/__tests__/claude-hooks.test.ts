@@ -14,7 +14,11 @@ import path from 'node:path';
 
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { decide, isSecretEnvFile } from '@/.claude/hooks/guard-rules.mjs';
+import {
+  TOO_BIG,
+  decide,
+  isSecretEnvFile,
+} from '@/.claude/hooks/guard-rules.mjs';
 import { packageScript } from '@/.claude/hooks/package-scripts.mjs';
 import { prettierPlan } from '@/.claude/hooks/post-tool-use.mjs';
 import { agentWorktrees } from '@/.claude/hooks/worktrees.mjs';
@@ -43,6 +47,9 @@ function context(overrides: Partial<Parameters<typeof decide>[1]> = {}) {
     agentWorktreesActive: () => true,
     projectWorktreesActive: () => true as boolean | null,
     worktreeBranch: (tree: string) => BRANCHES[tree] ?? null,
+    // No symlinks here: a path is its own real path.
+    realpath: (file: string) => file,
+    projectRoot: MAIN,
     ...overrides,
   };
 }
@@ -384,6 +391,18 @@ describe('PreToolUse guard: everything else', () => {
     });
     expect(blocked.status).toBe(2);
     expect(blocked.stderr).toMatch(/pkill -f/);
+    // A command nested so deep that reading it overflows the stack is refused, not let through.
+    const deep = spawnSync('node', [script], {
+      input: JSON.stringify({
+        tool_name: 'Bash',
+        tool_input: {
+          command: `echo x # ${'$('.repeat(20000)}${')'.repeat(20000)}`,
+        },
+      }),
+      encoding: 'utf8',
+    });
+    expect(deep.status).toBe(2);
+    expect(deep.stderr).toMatch(/nested too deep/);
   });
 });
 
@@ -1488,9 +1507,12 @@ describe('PreToolUse guard: script names, pipes into a shell, over-blocks', () =
   );
 
   it('lets the main session run scripts with options in the main checkout', () => {
-    expect(bash('npm --odd run build')).toEqual({ block: false });
     expect(bash('node --run build')).toEqual({ block: false });
-    expect(bash('pnpm --odd sync:main')).toEqual({ block: false });
+    expect(bash('pnpm --silent run build')).toEqual({ block: false });
+    // An option before the script's name the guard doesn't know exactly: which package.json
+    // runs is unread, so it is refused.
+    expect(bash('npm --odd run build')).toMatchObject({ block: true });
+    expect(bash('pnpm --odd sync:main')).toMatchObject({ block: true });
   });
 
   it.each([
@@ -1819,4 +1841,502 @@ describe('PreToolUse guard: env files, branches and the main checkout', () => {
       expect(subagent(command)).toEqual({ block: false });
     },
   );
+});
+
+describe("PreToolUse guard: merge:pr's --accept is the person's", () => {
+  const URL = 'https://github.com/octo-org/x/pull/12#issuecomment-101';
+  const FILES: Record<string, string> = {
+    '/tmp/w.sh': `pnpm merge:pr 12 --reviewed abc1234 --accept ${URL} "plain note"\n`,
+    [`${MAIN}/w.mjs`]: `import { execSync } from 'node:child_process';\nexecSync('node scripts/merge-pr.mjs 12 --accept x y');\n`,
+    '/tmp/ok.sh': 'pnpm check:changed\n',
+    [`${MAIN}/package.json`]: JSON.stringify({
+      scripts: {
+        w: `pnpm merge:pr 12 --accept ${URL} why`,
+        'merge:pr': 'node scripts/merge-pr.mjs',
+        m: 'pnpm merge:pr',
+      },
+    }),
+    '/tmp/pass.sh': 'pnpm merge:pr "$@"\n',
+    '/tmp/pass.mjs': `import '${MAIN}/scripts/merge-pr.mjs';\n`,
+    '/tmp/w.cjs': `require('child_process').execSync('pnpm merge:pr 1 --accept u r');\n`,
+    '/tmp/click.sh': `osascript -e 'tell application "System Events" to click button "Accept"'\n`,
+    '/tmp/click.mjs': `import { execSync } from 'node:child_process';\nexecSync("osascript x.scpt");\n`,
+    // pre-tool-use.mjs's stand-in for a file too big to read.
+    '/tmp/big.sh': TOO_BIG,
+    // A package.json past the full-read limit (scanned words), not JSON, and empty.
+    '/tmp/huge/package.json': '\u0000(scanned)\nmerge:pr',
+    '/tmp/bad/package.json': '{ "scripts": { "w": "pnpm merge:pr" ',
+    '/tmp/empty/package.json': '',
+    // Another package with a wrapper script, and the workspace root's marker.
+    '/tmp/other/package.json': JSON.stringify({
+      scripts: { w: `pnpm merge:pr 12 --accept ${URL} why` },
+    }),
+    [`${MAIN}/pnpm-workspace.yaml`]: 'packages: []\n',
+    '/tmp/tap.sh': 'python3 -c "import Quartz; Quartz.CGEventTapCreate(0)"\n',
+    '/tmp/ax.py':
+      'from ApplicationServices import AXUIElementCreateApplication\n',
+    // A wrapper that builds the option from pieces: its text says accept, not --accept.
+    '/tmp/split.mjs': `import { execSync } from 'node:child_process';\nexecSync('pnpm merge:pr 1 -' + '-accept u r');\n`,
+    // A wrapper that takes the option's word from its own command line.
+    '/tmp/args.sh': 'pnpm merge:pr "$1" --reviewed "$2" "--$3" "$4" "$5"\n',
+  };
+  const readFile = (file: string) => FILES[file] ?? null;
+  // A symlink: scripts/x.mjs is merge-pr.mjs.
+  const realpath = (file: string) =>
+    file === `${MAIN}/scripts/x.mjs` ? `${MAIN}/scripts/merge-pr.mjs` : file;
+  const main = (command: string) => bash(command, { readFile, realpath });
+  const sub = (command: string) =>
+    decide(
+      { tool_name: 'Bash', tool_input: { command }, agent_id: 'a1' },
+      context({ readFile, realpath }),
+    );
+
+  it.each([
+    `pnpm merge:pr 12 --reviewed abc1234 --accept ${URL} "a plain note"`,
+    `pnpm run merge:pr -- 12 --reviewed abc1234 --accept ${URL} why`,
+    `npm run merge:pr -- 12 --accept ${URL} why`,
+    `node scripts/merge-pr.mjs 12 --reviewed abc1234 --accept ${URL} why`,
+    `node ${MAIN}/scripts/merge-pr.mjs 12 --accept=${URL} why`,
+    `npx tsx scripts/merge-pr.mjs 12 --accept ${URL} why`,
+    `"pnpm" "merge:pr" 12 "--accept" "${URL}" why`,
+    `pnpm merge:pr 12 '--accept' ${URL} why`,
+    `pnpm merge:pr 12 --acc""ept ${URL} why`,
+    `pnpm merge:pr 12 --acc\\ept ${URL} why`,
+    `timeout 900 env FOO=1 pnpm merge:pr 12 --accept ${URL} why`,
+    `cd ${MAIN} && pnpm merge:pr 12 --reviewed abc1234 --accept ${URL} why`,
+    `bash -c 'pnpm merge:pr 12 --accept ${URL} why'`,
+    `sh -c "bash -c 'node scripts/merge-pr.mjs 12 --accept ${URL} why'"`,
+    `echo 'pnpm merge:pr 12 --accept ${URL} why' | sh`,
+    `node -e "require('child_process').execSync('pnpm merge:pr 12 --accept u r')"`,
+    `git -c 'alias.m=!pnpm merge:pr 12 --accept u r' m`,
+    // Through a variable, or arguments fed in: the line names both.
+    `A=--accept; pnpm merge:pr 12 $A ${URL} why`,
+    `X='pnpm merge:pr 12 --accept u r'; eval "$X"`,
+    `printf '%s\\n' --accept ${URL} why | xargs pnpm merge:pr 12`,
+    // A wrapper script or package script it wrote.
+    'bash /tmp/w.sh',
+    '/tmp/w.sh',
+    'source /tmp/w.sh',
+    'node w.mjs',
+    `cd ${MAIN} && node ./w.mjs`,
+    'node /tmp/split.mjs',
+    // The option built from a bare word on the line, by a wrapper or by inline code.
+    `bash /tmp/args.sh 1 abcdef1 accept ${URL} why`,
+    `cd /tmp && bash args.sh 1 abcdef1 accept ${URL} why`,
+    `python3 -c "import os; os.system('pnpm merge:pr 1 --reviewed abcdef1 -'+'-accept ${URL} r')"`,
+    `node -e "require('child_process').execSync('pnpm merge:pr 1 -' + '-accept u r')"`,
+    `node -e "require('child_process').execSync(['node','scripts/merge-pr.mjs','-'+'-accept'].join(String.fromCharCode(32)))"`,
+    // Attached code, a runner or wrapper in front, versioned names, other interpreters.
+    `perl -e'system("pnpm merge:pr 1 -"."-accept u r")'`,
+    `perl -we 'system("pnpm merge:pr 1 -"."-accept u r")'`,
+    `python3 -c"import os; os.system('pnpm merge:pr 1 -'+'-accept u r')"`,
+    `python3 -I -c "import os; os.system('pnpm merge:pr 1 -'+'-accept u r')"`,
+    `python3.12 -c "import os; os.system('pnpm merge:pr 1 -'+'-accept u r')"`,
+    `node --eval="require('child_process').execSync('pnpm merge:pr 1 -'+'-accept u r')"`,
+    `node --input-type=module -e "import('child_process').then(c => c.execSync('pnpm merge:pr 1 -'+'-accept u r'))"`,
+    `pnpm exec node -e "require('child_process').execSync('pnpm merge:pr 1 -'+'-accept u r')"`,
+    `npx tsx -e "require('child_process').execSync('pnpm merge:pr 1 -'+'-accept u r')"`,
+    `deno eval "new Deno.Command('pnpm', { args: ['merge:pr', '1', '-'+'-accept'] })"`,
+    `awk 'BEGIN { system("pnpm merge:pr 1 -" "-accept u r") }'`,
+    // A line with a word that isn't plain (a space, a quote, …) counts any accept, as code
+    // could build the option there; so a message or a search beside merge:pr does too.
+    `node -e 'require("child_process").execSync("node "+process.argv[1]+" --"+process.argv[2])' scripts/merge-pr.mjs accept`,
+    'git commit -m "fix(merge-pr): accept a verified fix commit"',
+    'pnpm vitest run -t "merge-pr accept"',
+    'pnpm w',
+    'npm run w',
+    // git commit runs hooks: it is no reader.
+    `git commit -m "feat(merge-pr): --accept for the person"`,
+    // A line continuation (backslash-newline) inside a word: the shell drops both.
+    `pnpm merge:pr 12 --reviewed abc1234 --acc\\\nept ${URL} why`,
+    `pnpm merge:pr 12 --reviewed abc1234 "--acc\\\nept" ${URL} why`,
+    `pnpm merge\\\n:pr 12 --accept ${URL} why`,
+    // A line continuation between words starts no word: the script is still `w`.
+    'pnpm \\\n  w',
+    'pnpm \\\nw',
+    // ANSI-C quoting, decoded as the shell does.
+    `node scripts/merge-$'p'r.mjs 12 --reviewed abc1234 --accept ${URL} why`,
+    `node scripts/merge$'\\x2d'pr.mjs 12 --accept ${URL} why`,
+    `node scripts/merge-$"p"r.mjs 12 --accept ${URL} why`,
+    `pnpm $'merge:\\x70r' 12 --accept ${URL} why`,
+    `bash -c $'pnpm merge:pr 12 --\\x61ccept ${URL} why'`,
+    `eval $'node scripts/merge-\\x70r.mjs 12 --accept u r'`,
+    // A wrapper that names only merge:pr, --accept on the line.
+    `pnpm m 12 --reviewed abc1234 --accept ${URL} why`,
+    `pnpm run m -- 12 --accept ${URL} why`,
+    `bash /tmp/pass.sh 12 --accept ${URL} why`,
+    `node /tmp/pass.mjs 12 --accept ${URL} why`,
+    `pnpm exec bash /tmp/w.sh`,
+    `npx --yes bash /tmp/pass.sh 12 --accept ${URL} why`,
+    // A symlink to merge-pr.mjs under another name.
+    `node scripts/x.mjs 12 --accept ${URL} why`,
+    // Files loaded as code by an option or a variable.
+    'node --require=/tmp/w.cjs -e 0',
+    'node --import /tmp/w.cjs -e 0',
+    'NODE_OPTIONS=--require=/tmp/w.cjs pnpm check:changed',
+    'BASH_ENV=/tmp/w.sh bash -c true',
+    // A runner option known to take a value, read past: the file it runs is read.
+    'npx -p x bash /tmp/w.sh',
+    'npx --package=x bash /tmp/w.sh',
+    'pnpm --filter app exec bash /tmp/w.sh',
+    'pnpm -C /tmp exec bash /tmp/w.sh',
+    'npm exec --package x -- bash /tmp/w.sh',
+    // Backslashes zsh drops, and bash's `\x{HH}`.
+    String.raw`pnpm $'mer\ge:pr' 1 --accept u r`,
+    String.raw`pnpm $'merge\:pr' 1 --accept u r`,
+    String.raw`pnpm merge:pr 1 $'--ac\cept' u r`,
+    String.raw`bash -c "pnpm \$'merge\x{3a}pr' 1 --accept u r"`,
+    // `$'…'` is one string to the line splitter too: `\'` doesn't end it.
+    String.raw`echo $'\'' ; pnpm merge:pr 12 --accept u r ; echo ''`,
+    String.raw`echo $'a;b' ; pnpm merge:pr 12 --accept u r`,
+    String.raw`echo "$(echo $'\'') $(pnpm merge:pr 12 --accept u r)"`,
+  ])('refuses `%s`, in the main session and in a subagent', (command) => {
+    for (const decision of [main(command), sub(command)]) {
+      expect(decision, command).toMatchObject({
+        block: true,
+        reason: expect.stringContaining(
+          "--accept is the person's: they run it themselves,",
+        ),
+      });
+    }
+  });
+
+  it.each([
+    'pnpm merge:pr 12 --reviewed $SHA',
+    'pnpm merge:pr 12 --reviewed "$(git rev-parse HEAD)"',
+    'pnpm merge:pr 12 --reviewed abc1234 --acc*',
+    'pnpm merge:pr 12 --reviewed abc1234 --acc{ept,} u r',
+    'node scripts/merge-p?.mjs 12 --reviewed abc1234',
+    'cat args.txt | xargs pnpm merge:pr 12 --reviewed abc1234',
+  ])(
+    "refuses the coordinator a merge:pr whose words it can't read: `%s`",
+    (command) => {
+      expect(main(command)).toMatchObject({
+        block: true,
+        reason: expect.stringMatching(/can't read as written/),
+      });
+    },
+  );
+
+  it.each([
+    'script -q /dev/null pnpm merge:pr 12 --reviewed abc1234',
+    'unbuffer pnpm merge:pr 12 --reviewed abc1234',
+    'expect -c "spawn pnpm merge:pr 12 --reviewed abc1234"',
+    'socat - EXEC:"pnpm merge:pr 12 --reviewed abc1234",pty',
+    `tmux send-keys -t 0 'pnpm merge:pr 12 --reviewed abc1234' Enter`,
+    `screen -X stuff 'pnpm merge:pr 12'`,
+    `python3 -c "import pty; pty.spawn(['pnpm', 'merge:pr', '12'])"`,
+    String.raw`script -q /dev/null pnpm $'merge:\x70r' 12`,
+  ])('refuses merge:pr beside a pseudo-terminal tool: `%s`', (command) => {
+    for (const decision of [main(command), sub(command)])
+      expect(decision, command).toMatchObject({
+        block: true,
+        reason: expect.stringMatching(/pseudo-terminal/),
+      });
+  });
+
+  it.each([
+    'npx --odd x bash /tmp/w.sh',
+    'pnpm --odd x exec bash w.sh',
+    'npm exec --odd x -- bash /tmp/w.sh',
+    'bunx --odd x node w.mjs',
+    // npm's -w and bun's -r take a value: the next word isn't the subcommand.
+    'npm -w x exec bash /tmp/w.sh',
+    'npm --workspace-root x exec bash /tmp/w.sh',
+    'bun -r x x bash /tmp/w.sh',
+    'bun --preload x x node w.mjs',
+    'yarn -r x exec bash /tmp/w.sh',
+    'npx -w x bash /tmp/w.sh',
+    'npx -r x bash /tmp/w.sh',
+    // A value option that took exec/x/dlx as its value.
+    'pnpm --workspace exec node w.mjs',
+  ])(
+    "refuses a package runner with an option it can't read before the command: `%s`",
+    (command) => {
+      expect(main(command)).toMatchObject({
+        block: true,
+        reason: expect.stringMatching(/package runner/),
+      });
+      // A subagent's own rule may refuse it first (an unknown option before the script).
+      expect(sub(command)).toMatchObject({ block: true });
+    },
+  );
+
+  it.each([
+    'RUBYOPT=-r/tmp/w.rb ruby -e 1',
+    'RUBYLIB=/tmp ruby x.rb',
+    'PERL5OPT=-Mw perl -e 1',
+    'PERL5LIB=/tmp perl x.pl',
+    'PYTHONSTARTUP=/tmp/w.py python3',
+    'PYTHONPATH=/tmp python3 -c 1',
+    'NODE_PATH=/tmp node x.mjs',
+    'DYLD_INSERT_LIBRARIES=/tmp/w.dylib node x.mjs',
+    'env LD_PRELOAD=/tmp/w.so node x.mjs',
+    // On a line naming merge:pr or --accept, any *OPT*, *PATH*, *STARTUP* variable but the
+    // coordinator's own three (a name only like one of them counts).
+    'FOO_OPTS=x pnpm merge:pr 12 --reviewed abc1234',
+    'MY_PATH=/tmp pnpm merge:pr 12 --reviewed abc1234',
+    'PATH=/tmp/bin:/usr/bin pnpm merge:pr 12 --reviewed abc1234',
+    'PLAYWRIGHT_BROWSERS_PATHS=/tmp pnpm merge:pr 12 --reviewed abc1234',
+    'NODE_OPTIONS=--require=/tmp/x.cjs pnpm merge:pr 12 --reviewed abc1234',
+  ])('refuses an assignment in front that loads code: `%s`', (command) => {
+    expect(main(command), command).toMatchObject({
+      block: true,
+      reason: expect.stringMatching(/env assignment in front/),
+    });
+  });
+
+  it("reads a $HOME value as written only in the coordinator's own merge-line settings", () => {
+    expect(main('NX_DAEMON=$HOME pnpm merge:pr 12 --reviewed abc1234')).toEqual(
+      { block: false },
+    );
+    expect(
+      main('FOO=$HOME/x pnpm merge:pr 12 --reviewed abc1234'),
+    ).toMatchObject({
+      block: true,
+      reason: expect.stringMatching(/can't read as written/),
+    });
+  });
+
+  it.each([
+    'osascript -e "tell application System Events to click" ; pnpm merge:pr 12 --reviewed abc1234',
+    'cliclick c:10,10',
+    `osascript -e 'display dialog "hi"'`,
+    '/usr/bin/osascript x.scpt',
+    'xargs osascript < list.txt',
+    `node -e "require('child_process').execSync('osascript -e x')"`,
+    `python3 -c "import os; os.system('tell application \\"System Events\\"')"`,
+    'bash /tmp/click.sh',
+    'node /tmp/click.mjs',
+    // Spelled so no single word names it.
+    String.raw`x=$'osa\x73cript'; $x f.scpt`,
+    String.raw`osa\script f.scpt`,
+    `bash -c "osascript f.scpt"`,
+    `env osascript f.scpt`,
+    `command osascript f.scpt`,
+    `node -e "x('tell app \\"System   Events\\"')"`,
+    String.raw`node -e "x('System\ Events')"`,
+    // Shortcuts, Automator and Swift, spelled as osascript is above.
+    'shortcuts run "Click Accept"',
+    '/usr/bin/shortcuts run x',
+    'xargs automator < list.txt',
+    'automator -i x click.workflow',
+    'swift click.swift',
+    './bin/swift click.swift',
+    'tools/automator click.workflow',
+    'xcrun swift click.swift',
+    `env swift -e x`,
+    `command shortcuts run x`,
+    `bash -c "automator click.workflow"`,
+    `node -e "require('child_process').execSync('shortcuts run x')"`,
+    // Code naming Quartz events, event taps or the accessibility API.
+    `python3 -c "import Quartz; Quartz.CGEventPost(0, e)"`,
+    `node -e "x('AXUIElementPerformAction')"`,
+    'bash /tmp/tap.sh',
+    'python3 /tmp/ax.py',
+  ])('refuses GUI scripting on any line: `%s`', (command) => {
+    for (const decision of [main(command), sub(command)])
+      expect(decision, command).toMatchObject({
+        block: true,
+        reason: expect.stringMatching(/GUI scripting/),
+      });
+  });
+
+  it.each([
+    'bash /tmp/big.sh',
+    'node /tmp/big.sh',
+    '/tmp/big.sh x',
+    'cd /tmp/huge && pnpm run w',
+    'cd /tmp/bad && pnpm run w',
+  ])('refuses running a file too big to read or scan: `%s`', (command) => {
+    for (const decision of [main(command), sub(command)])
+      expect(decision, command).toMatchObject({
+        block: true,
+        reason: expect.stringMatching(/can't read in full/),
+      });
+  });
+
+  it.each([
+    'node /tmp/merge-pr.mjs 12 --reviewed abc1234',
+    'node /repo/other/scripts/merge-pr.mjs 12',
+    'bash ./merge-pr-hold.mjs',
+    'node lib/sync-main.mjs',
+  ])(
+    "refuses a file named like a coordinator script that isn't the repository's: `%s`",
+    (command) => {
+      expect(main(command)).toMatchObject({
+        block: true,
+        reason: expect.stringMatching(/isn't the repository's own scripts/),
+      });
+    },
+  );
+
+  it.each([
+    'pnpm -C /tmp/other w',
+    'pnpm -C/tmp/other w',
+    'pnpm --dir=/tmp/other run w',
+    'npm --prefix /tmp/other run w',
+    'cd /tmp && pnpm --dir other run w',
+    // pnpm's -w: the workspace root's package.json.
+    `cd ${MAIN}/lib && pnpm -w w`,
+  ])(
+    'reads the package.json of the directory a manager option names: `%s`',
+    (command) => {
+      for (const decision of [main(command), sub(command)])
+        expect(decision, command).toMatchObject({
+          block: true,
+          reason: expect.stringMatching(/--accept is the person's/),
+        });
+    },
+  );
+
+  it.each([
+    'pnpm --filter other w',
+    'pnpm --filter=other run w',
+    'pnpm -F other w',
+    'pnpm -Fother w',
+    'npm -wother run w',
+    'pnpm -r w',
+    'npm -w other run w',
+    'npm --workspaces run w',
+    'yarn workspace other w',
+    // No workspace root above for pnpm's -w.
+    'cd /tmp/other && pnpm -w run w',
+    // A directory or workspace option after the script name, or settings in front.
+    'npm run w --prefix /tmp/other',
+    'npm run w --prefix=/tmp/other',
+    'pnpm w -C /tmp/other',
+    'pnpm run w --dir /tmp/other',
+    'pnpm w --filter other',
+    'npm_config_prefix=/tmp/other npm run w',
+    'NPM_CONFIG_PREFIX=/tmp/other npm run w',
+    'npm_config_dir=/tmp/other pnpm w',
+    'PNPM_HOME=/tmp/other pnpm w',
+    'YARN_CWD=/tmp/other yarn w',
+    'env -C /tmp/other pnpm w',
+    'env --chdir=/tmp/other pnpm w',
+    'sudo -D /tmp/other pnpm w',
+    // An option the guard doesn't know exactly: an abbreviation, or npm's own after the name.
+    'npm --pref /tmp/other run w',
+    'npm run w --pref /tmp/other',
+    'npm run w --odd',
+    'npm --userconfig /tmp/rc run w',
+    // Settings exported earlier on the line.
+    'export npm_config_prefix=/tmp/other; npm run w',
+    'declare -x PNPM_X=1; pnpm w',
+    'typeset -x PNPM_X=1 && pnpm w',
+    'export $(cat /tmp/env) && pnpm w',
+    'NAME=npm_config_prefix; export NPM_CONFIG_PREFIX=/tmp/other && pnpm w',
+    'set -euak; pnpm w',
+    'set -eo allexport; pnpm w',
+    // zsh reads option names in any case and with underscores.
+    'set -o ALL_EXPORT; pnpm w',
+    'set -o all_export; pnpm w',
+    'setopt allexport; pnpm w',
+    'set -a; pnpm w',
+    'set -k; pnpm w',
+    'set -o keyword; pnpm w',
+    'source /tmp/env.sh && pnpm w',
+    '. /tmp/env.sh; pnpm w',
+    // Wrapper options it doesn't list exactly, bundled ones, sudo.
+    'env -iC /tmp/other pnpm w',
+    'env -i pnpm w',
+    'sudo -D/tmp/other pnpm w',
+    'sudo pnpm w',
+    // Subcommands that run a script in every package.
+    'pnpm recursive run w',
+    'pnpm multi run w',
+    'pnpm m run w',
+    'yarn workspaces foreach -A run w',
+  ])(
+    "refuses a package script of packages the guard can't name: `%s`",
+    (command) => {
+      for (const decision of [main(command), sub(command)])
+        expect(decision, command).toMatchObject({
+          block: true,
+          reason: expect.stringMatching(
+            /run in another package|unknown option before the script name/,
+          ),
+        });
+    },
+  );
+
+  it.each([
+    'pnpm merge:pr 12 --reviewed abc1234 --dry-run',
+    `node ${TREE}/scripts/merge-pr.mjs --help`,
+    'pnpm vitest run scripts/__tests__/merge-pr.test.ts -t accepted',
+    'PLAYWRIGHT_BROWSERS_PATH=/tmp/browsers pnpm check',
+    'npx --yes prettier --check x.ts',
+    "npx -c 'echo hi'",
+    'pnpm exec vitest run x',
+    'pnpm --filter app exec playwright test',
+    'pnpm -r exec tsc --noEmit',
+    'pnpm --silent run x',
+    'npx --version',
+    'npx -p typescript tsc --version',
+    'grep -rn "System Events" docs',
+    // A pty tool's name as a plain word, not run.
+    'grep -n empty scripts/merge-pr-flow.mjs',
+    'grep -n script scripts/merge-pr.mjs',
+    String.raw`echo $'a
+b'`,
+    'pnpm merge:pr 12 --reviewed abc1234 --no-merge-check "CI is down"',
+    // The coordinator's merge line: a setting named like *PATH* is no loader, and a value
+    // starting with $HOME reads as written.
+    'PLAYWRIGHT_BROWSERS_PATH=/x NX_DAEMON=false SKIP_POST_MERGE_CHECK=1 pnpm -s merge:pr 42 --reviewed abc1234 --checked abc1234 --no-merge-check "reason"',
+    'PLAYWRIGHT_BROWSERS_PATH=$HOME/x pnpm -s merge:pr 42 --reviewed abc1234 --no-merge-check "reason"',
+    'PLAYWRIGHT_BROWSERS_PATH=${HOME}/x pnpm merge:pr 42 --reviewed abc1234',
+    'node scripts/merge-pr.mjs 12 --reviewed abc1234',
+    'git commit -F .factory-tmp/msg.md',
+    'grep -n -- --accept scripts/merge-pr-plan.mjs',
+    'gh pr comment 12 --body-file .factory-tmp/accept.md',
+    'bash /tmp/ok.sh',
+    'pnpm check:changed',
+    'cd /tmp/empty && pnpm run w',
+    'pnpm -w run lint',
+    'echo "System Events"',
+    // The word accept that is no --accept option.
+    `cd ${MAIN}/.claude/worktrees/merge-accept && pnpm vitest run scripts/__tests__/merge-pr.test.ts -t accept`,
+    'node scripts/merge-pr.mjs 12 --reviewed abc1234 --accepted',
+    // The GUI words where nothing runs them, or not as a tool.
+    'grep -rn CGEvent docs',
+    // A tool's name as a whole word counts wherever a command runs (as osascript's does).
+    'pnpm vitest run frontend/docs/tests/guide-references.test.ts -t "keyboard shortcuts"',
+    'echo swift',
+    // A package script of the directory -C names, read there.
+    'pnpm -C /tmp/empty run w',
+    // Options after a `--` are the script's own.
+    'cd /tmp/empty && pnpm run w -- --prefix /tmp/other',
+    // A wrapper option it knows exactly, an npm flag it knows, a script named like a subcommand.
+    'nice -n 5 pnpm check:changed',
+    'timeout 900 pnpm check:changed',
+    'cd /tmp/empty && npm run w --silent',
+    'pnpm run workspace',
+    // Everyday commands: manager info flags, a tool's or built-in's own options, wrappers
+    // that keep the directory, an absolute path to a folder named like a GUI tool.
+    'pnpm --version',
+    'pnpm add -D -w vitest',
+    'pnpm tsc -w',
+    'git diff --name-only | xargs pnpm prettier --write',
+    'caffeinate -i pnpm check:changed',
+    'nice -n5 pnpm check:changed',
+    'timeout --foreground 900 pnpm check',
+    'pnpm vitest run /repo/app/frontend/editor/src/app/shortcuts',
+    // A folder named like a GUI tool is no tool.
+    'pnpm vitest run frontend/editor/src/app/shortcuts',
+    'pnpm prettier --write frontend/editor/src/app/shortcuts/keys.ts',
+    // Shell options and exports that set no package manager setting.
+    'set -euo pipefail; pnpm check:changed',
+    'set -ex && pnpm check:changed',
+    'export CI=1 && pnpm check:changed',
+    'export PATH="$HOME/bin:$PATH" && pnpm check:changed',
+    // Lowercase wrapper options are no change of directory.
+    'caffeinate -d pnpm check:changed',
+    'caffeinate -dims pnpm check:changed',
+    "git diff --name-only | xargs -d '\\n' pnpm prettier --write",
+    // A line continuation between words.
+    'nice -n 5 \\\n  pnpm check:changed',
+  ])('lets the coordinator run `%s`', (command) => {
+    expect(main(command)).toEqual({ block: false });
+  });
 });

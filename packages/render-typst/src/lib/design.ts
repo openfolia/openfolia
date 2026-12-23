@@ -605,17 +605,8 @@ export const DESIGN_LAYER =
 #let callout-ref = base.callout-ref.with(colours: callout-colours)
 #let callout-image = base.callout-image.with(colours: callout-colours)
 
-// Notes (admonitions): tinted as in the preview, or framed in their colour.
-#let admonition(kind: "note", body) = {
-  let (colour, background) = base.admonition-colours.at(kind, default: base.admonition-colours.note)
-  let framed = design.notes.style == "framed"
-  block(width: 100%, inset: (x: 0.9em, y: 0.7em), radius: theme.radius,
-    fill: if framed { none } else { background }, stroke: if framed { 1pt + colour } else { none },
-    above: 1.3em, below: 1.3em)[
-    #block(below: 0.5em, text(fill: colour, weight: 700, label-text(kind)))
-    #body
-  ]
-}
+// Notes (admonitions): tinted as in the editor, or framed in their colour.
+#let admonition(kind: "note", body) = base.admonition(kind: kind, framed: design.notes.style == "framed", body)
 
 // The general warning sign (ISO 7010 W001): black on safety yellow. Decoration (the signal word
 // and hazard are the text), so an artifact screen readers skip.
@@ -727,9 +718,17 @@ export const DESIGN_LAYER =
       else if design.tables.borders == "horizontal" { (x, y) => (top: if y == 0 { none } else { rule }, bottom: rule) }
       else { none },
     fill: if design.tables.zebra { (x, y) => if y > 0 and calc.even(y) { zebra-tint } } else { none })
-  show table.cell: set par(spacing: 0.6em)
+  show table.cell: set par(spacing: 0.6em, justify: false)
+  show table.cell: set text(hyphenate: true)
   set figure(gap: 0.6em)
   show figure: set block(above: 1.3em, below: 1.3em)
+  // A captioned table breaks across pages, its caption with the first rows, as in the default
+  // template.
+  show figure.where(kind: table): set block(breakable: true)
+  show figure.where(kind: table): it => block(width: 100%, breakable: true, above: 1.3em, below: 1.3em, {
+    block(sticky: true, above: 0pt, below: 0.6em, it.caption)
+    it.body
+  })
   show figure: set align(start)
   show figure.where(kind: table): set figure.caption(position: top)
   show figure.where(kind: table): set figure(supplement: label-text("table"))

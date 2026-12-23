@@ -1,10 +1,10 @@
 import {
-  parseConfig,
   parseManifest,
   parseModule,
   parseTerm,
   parsePageDesign,
 } from '@openfolia/content-model';
+import { parseConfig } from '@openfolia/project-config';
 import { Injectable } from '@nestjs/common';
 import type { Actor } from '../../access/core/actor.js';
 import { subjectFileReferences } from '../../assets/core/file-references.js';

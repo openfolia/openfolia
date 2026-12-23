@@ -29,7 +29,6 @@ import {
 import { trustProxy } from './trust-proxy.js';
 import { sourceUrl } from './source-url.js';
 import { StartupError } from './startup-error.js';
-import { checkPackageSendEnv, PackageSendEnv } from './package-send-env.js';
 import { checkSearchEnv, SearchEnv } from './search-env.js';
 import { REGISTERED_SETTINGS } from '../settings.js';
 import { DEFAULT_MAX_UPLOAD_BYTES, MAX_UPLOAD_BYTES } from './upload-limits.js';
@@ -288,7 +287,6 @@ const PLATFORM_SETTINGS = {
    * level, built once its PDFs are done (default true).
    */
   CCMS_OFFLINE_PACKAGES: field(flag.default(true)),
-  ...PackageSendEnv.shape,
   ...RoleEnv.shape,
   ...DatabaseEnv.shape,
   ...BlobEnv.shape,
@@ -322,7 +320,6 @@ export const Env = z
   .superRefine(checkSamlEnv)
   .superRefine(checkMailEnv)
   .superRefine(checkAuditEnv)
-  .superRefine(checkPackageSendEnv)
   .superRefine(checkSandboxEnv)
   .superRefine((env, ctx) => {
     // Rendering past the PDF workers would only queue in their pool, ahead of

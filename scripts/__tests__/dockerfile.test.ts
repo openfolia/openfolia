@@ -65,12 +65,15 @@ describe('the Dockerfile', () => {
         ENTRYPOINT: NODE_ENTRYPOINT,
         CMD: '["node", "dist/main.js", "--http"]',
       },
+      // kit:techdoc
       portal: {
         USER: 'node',
         ENTRYPOINT:
           '["/usr/bin/tini", "-g", "--", "/usr/local/bin/openfolia-portal-entrypoint"]',
         CMD: '["node", "scripts/serve.ts", "--", "caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]',
       },
+      // /kit:techdoc
+      // kit:never
       sandbox: {
         USER: 'node',
         ENTRYPOINT:
@@ -86,6 +89,7 @@ describe('the Dockerfile', () => {
         USER: '10001:10001',
         CMD: '["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]',
       },
+      // /kit:never
     });
   });
 });

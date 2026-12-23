@@ -22,6 +22,8 @@ Nx 24 + pnpm 11 monorepo, Node 24, TypeScript 6, ESM, Vitest. Frontend: Angular 
 | `packages/content-model`        | `content-model`        | the document model, manifests, variant resolution, validation                       |
 | `packages/content-repo`         | `content-repo`         | reads content from Git at any ref, without a working tree                           |
 | `packages/content-editor-model` | `content-editor-model` | the editor's ProseMirror schema and the converters to and from the content model    |
+| `packages/project-config`       | `project-config`       | the project configuration (`openfolia.yaml`) composed from its registered sections  |
+| `packages/iirds`                | `iirds`                | the iiRDS mapping and its `openfolia.yaml` section                                  |
 | `packages/render-typst`         | `render-typst`         | resolved manual → PDF with Typst on a worker pool                                   |
 | `backend/api`                   | `api`                  | NestJS 12 JSON:API over the content (`backend/api/README.md`)                       |
 | `backend/mcp`                   | `mcp`                  | MCP server for agents over the released content, a client of the API                |

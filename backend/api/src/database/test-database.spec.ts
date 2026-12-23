@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { createTestDatabase } from '../../tests/database.js';
@@ -32,7 +32,11 @@ describe('createTestDatabase', () => {
         sql`select count(*)::int as count from drizzle.__drizzle_migrations`,
       );
       expect(rows.rows[0]?.count).toBe(journal.entries.length);
-      expect(journal.entries[0]?.tag).toBe('0000_init');
+      // The first migration file is the journal's first entry (a starter's is its own baseline).
+      const first = readdirSync(MIGRATIONS_FOLDER)
+        .filter((f) => f.endsWith('.sql'))
+        .sort()[0];
+      expect(`${journal.entries[0]?.tag}.sql`).toBe(first);
     } finally {
       await database.close();
     }

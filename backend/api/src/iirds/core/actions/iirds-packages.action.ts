@@ -3,13 +3,13 @@ import { Injectable } from '@nestjs/common';
 import {
   directionOf,
   type LocalizedText,
-  moduleTypeMapping,
   noticeRuleOf,
-  type ProjectConfig,
   type ResolvedEntry,
   textIn,
   walk,
 } from '@openfolia/content-model';
+import { moduleTypeMapping } from '@openfolia/iirds';
+import type { ProjectConfig } from '@openfolia/project-config';
 import type { Actor } from '../../../access/core/actor.js';
 import { ActorAction } from '../../../access/core/policy.js';
 import {
@@ -63,8 +63,8 @@ import {
   type IirdsPlan,
   type IirdsWarning,
   iriSegment,
-  mediaExtension,
 } from '../iirds-package.js';
+import { mediaExtension } from '../../../base/core/media-extension.js';
 
 /** A release whose configuration at its tag holds no iiRDS mapping: 422 `iirds-not-configured`. */
 function notConfigured(release: Release): UnprocessableError {

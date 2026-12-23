@@ -196,7 +196,9 @@ like the first one.
 The workflow needs the repository setting **Allow GitHub Actions to create and approve pull
 requests** (Settings, Actions, General) to open that pull request. Merge a release's changelog
 pull request before tagging the next release: the step builds on `main`'s changelog, so two open
-changelog pull requests would conflict.
+changelog pull requests would conflict. A pull request the workflow opens starts no other
+workflow, so it has no run of the check `merge:pr` waits for (kit.config.json `mergeCheckRun`,
+when set): start the check's workflow by hand on that branch (Actions, Run workflow).
 
 Once every image of the tag is pushed, the images workflow (`.github/workflows/images.yml`, job
 `release-files`) attaches the files the install guide for coding agents downloads (#423, #739)
@@ -248,6 +250,58 @@ To see a release's notes before tagging it: `node scripts/release.mjs vX.Y.Z --d
 changelog and the data it would make there). It needs `gh` signed in. Without the workflow, a
 maintainer runs `node scripts/release.mjs vX.Y.Z` after pushing the tag and commits
 `CHANGELOG.md` and `changelog/`.
+
+<!-- kit:never -->
+
+## Generate a starter
+
+`pnpm starter:build <out-folder>` writes a starter: a new repository with the platform's core and
+the kits it is built from, for a document-centric product of its own. The kits and what each
+holds are in `scripts/starter.manifest.json`; the default and, for now, the only supported set is
+`--kits core,documents`. `--name <slug>` names it (the `@<slug>/*` packages, `<slug>.yaml`, its
+docs; default `starter`) and `--env-prefix <PREFIX>` its settings (`<PREFIX>_*`, the
+`X-<Prefix>-*` headers, the database names; default `APP`). The out folder must be empty and
+outside this repository.
+
+The generator copies the kept files from Git (never a symbolic link), applies the manifest's
+edits, drops the left-out kits' regions, unwires the left-out components from the composition
+files, adds the sample component, renames, then audits the result: no product or working name in
+any case, file names included, no term, import or path of a left-out kit. A finding stops it and
+leaves the folder to look at. Without `--no-install` it then runs `git init`, `pnpm install`,
+writes the database baseline of the starter's own components and makes the generated files
+again; run `pnpm check` in the starter to prove it.
+
+Every starter has a sample component, "Notes", that shows a product how to add its own: settings,
+a schema, permissions, audit actions, a webhook event and a notification kind with their handlers,
+routes with their tests, an editor page and its browser flow, and a docs page in both languages.
+It never runs here: its files are in `scripts/starter/sample/` at the paths they take in a
+starter, and the manifest's `sample.edits` wire it in (`insert` a text right after another found
+once; `addKeys` in JSON). Only the starter's `pnpm check` builds and tests it; a test here
+applies every edit to this repository, so an anchor that moved fails at once. The starter's own
+CI, `.github/workflows/check.yml`, is in the same folder.
+
+**In CI, by hand:** run `.github/workflows/starter.yml` (Actions, "starter", Run workflow) before
+an extraction. It builds the default starter and runs its `pnpm check`, an estimated 30 to 45
+minutes, and needs no secret. No pull request or merge starts it, and `merge:pr` here waits for
+no check run (kit.config.json `mergeCheckRun` is `null`).
+
+A starter's own CI is its `check.yml`, and its kit.config.json sets `mergeCheckRun` to `"check"`:
+there `merge:pr` holds a PR whose head has no green run (missing, running, cancelled or failed),
+and one that changes `.github/workflows/`, `.github/actions/` or `kit.config.json`, since a pull
+request runs its own
+copy of the workflows; `--no-merge-check "<reason>"` merges past either, the reason in the merge
+commit.
+
+Building on a starter, from `pnpm starter:build` to a first component of its own: the docs
+page "Build on a starter" (`frontend/docs/content/docs/starter.mdx`).
+
+Text that only some kits need sits in a region of its own line, closed by the same name:
+`<!-- kit:techdoc -->` … `<!-- /kit:techdoc -->` in Markdown, `{/* kit:techdoc */}` … `{/* /kit:techdoc */}`
+in MDX, `# kit:techdoc` or `// kit:techdoc` in code and configuration. `kit:never` marks what no
+starter has. A region that is not closed, or holds another, stops the build. The container images
+are listed in `scripts/images.json`, each with its folder, so a starter keeps only its own.
+
+<!-- /kit:never -->
 
 ## Licence of contributions
 

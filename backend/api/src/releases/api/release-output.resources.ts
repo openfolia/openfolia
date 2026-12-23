@@ -13,7 +13,7 @@ import {
 } from '../core/release-output.js';
 import type { Release } from '../core/release.js';
 import type { DesignInUse as DesignInUseValue } from '../../content/core/design-in-use.js';
-import { DesignInUse } from '../../manuals/api/manual.resources.js';
+import { DesignInUse } from '../../content/api/design-in-use.resource.js';
 import type { RetriedOutput } from '../core/actions/release-outputs.action.js';
 
 export const ReleaseOutputResource = resourceObject('ReleaseOutput', {

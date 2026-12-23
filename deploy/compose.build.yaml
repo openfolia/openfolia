@@ -20,10 +20,12 @@ services:
     build:
       context: ..
       target: mcp
+  # kit:techdoc
   portal:
     build:
       context: ..
       target: portal
+  # /kit:techdoc
   backup:
     build:
       context: ..

@@ -3,6 +3,7 @@ import {
   createTestDatabase,
   type PgliteDatabase,
 } from '../../../tests/database.js';
+import { KeptBlobSources } from '../../assets/core/kept-blobs.js';
 import { DrizzleUnitOfWork } from '../../database/drizzle-unit-of-work.js';
 import { DrizzleStorageUsage } from './drizzle-storage-usage.js';
 
@@ -16,7 +17,7 @@ const EVERY = { everyMs: 3_600_000, claimMs: 3_600_000 };
 
 describe('DrizzleStorageUsage', () => {
   it('starts at nothing, moves never below 0, and adds what came while a recount counted to what it found', async () => {
-    const usage = new DrizzleStorageUsage(database);
+    const usage = new DrizzleStorageUsage(database, new KeptBlobSources([]));
     const unit = new DrizzleUnitOfWork(database);
     const now = new Date('2026-11-19T10:00:00Z');
     expect(await unit.run((tx) => usage.read(tx))).toMatchObject({
@@ -76,7 +77,7 @@ describe('DrizzleStorageUsage', () => {
   });
 
   it('writes a recount only while its claim holds', async () => {
-    const usage = new DrizzleStorageUsage(database);
+    const usage = new DrizzleStorageUsage(database, new KeptBlobSources([]));
     const unit = new DrizzleUnitOfWork(database);
     const first = new Date('2026-11-19T10:00:00Z');
     const later = new Date('2026-11-19T12:00:00Z');
@@ -103,7 +104,7 @@ describe('DrizzleStorageUsage', () => {
   });
 
   it('says why a blob is not counted as media', async () => {
-    const usage = new DrizzleStorageUsage(database);
+    const usage = new DrizzleStorageUsage(database, new KeptBlobSources([]));
     const unit = new DrizzleUnitOfWork(database);
     const source = 'a'.repeat(64);
     const small = 'b'.repeat(64);

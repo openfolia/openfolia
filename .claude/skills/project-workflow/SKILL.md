@@ -81,11 +81,21 @@ In a factory run only the lead merges, one PR at a time, by
       `pnpm check`, and prints the steps). It stops at the first problem with what to do: the
       PR not open, a draft, conflicting, or its head not the reviewed one; open review findings,
       held by who wrote what (`docs/agent-rules.md`, "Security review", has the rules: an
-      unresolved thread, another author's comment that isn't wholly an all-clear, your own
-      that reads like a finding, each until a later comment by another author links it by its
-      URL and says "fixed in <sha>", "not applicable", "false positive", …; a review
-      requesting changes until its author approves; read again right before the merge); the
-      latest base not in the head; a dirty slot. Then
+      unresolved thread, another author's comment that isn't wholly an all-clear, until a
+      later comment that links it by its URL and says "fixed in <sha>", "not applicable",
+      "false positive", …; a review requesting changes until its author approves; read again
+      right before the merge; one login posts for everyone, so an own finding-like comment is
+      answered only by a reply of that login saying "fixed in <sha>" of a PR commit after it
+      (by the PR's commit order) that changes a file it names, checked with git, or by the
+      person's own `! pnpm merge:pr … --accept <URL> "<reason>"` (or in their terminal; it asks
+      in a macOS dialog), which the guard refuses to every tool call: ask the person,
+      never run it); the
+      latest base not in the head; a dirty slot; where the base's `kit.config.json` names
+      a CI check run (`mergeCheckRun`), that run not green on the head (missing, running,
+      cancelled or failed), and a change to `.github/workflows/`, `.github/actions/` or
+      `kit.config.json`, which its own run cannot vouch for (`--no-merge-check "<reason>"` merges past
+      either, the reason in the merge commit). It runs only in the main checkout, on the
+      PR's base: a slot's copy of it is the PR's own. Then
       `gh pr merge --merge --match-head-commit`, the branch deleted on GitHub (unless it is
       `main` or a sprint branch), the board set to Done, the slot removed and
       `pnpm sync:main`. It ends with a note for the running agents (shared files changed;

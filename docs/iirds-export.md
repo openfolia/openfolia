@@ -2,7 +2,7 @@
 
 What the iiRDS export is built against, and how the content model maps to it. The export itself
 is described in `backend/api/README.md` ("iiRDS export"), the mapping's configuration in
-`packages/content-model/README.md` ("iiRDS mapping").
+`packages/iirds/README.md` ("iiRDS mapping").
 
 ## Version and sources
 

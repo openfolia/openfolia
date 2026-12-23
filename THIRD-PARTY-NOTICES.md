@@ -19,7 +19,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 
 ## Packages
 
-743 packages.
+764 packages.
 
 | Package | Version | Licence | Homepage |
 | --- | --- | --- | --- |
@@ -248,6 +248,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | ansi-regex | 6.6.0 | MIT | <https://github.com/chalk/ansi-regex#readme> |
 | anymatch | 3.1.3 | ISC | <https://github.com/micromatch/anymatch> |
 | append-field | 1.0.0 | MIT | <https://github.com/LinusU/node-append-field#readme> |
+| argparse | 1.0.10 | MIT | <https://github.com/nodeca/argparse#readme> |
 | argparse | 3.0.4 | PSF-2.0 | <https://github.com/nodeca/argparse#readme> |
 | argparse | 2.0.1 | Python-2.0 | <https://github.com/nodeca/argparse#readme> |
 | aria-hidden | 1.2.6 | MIT | <https://github.com/theKashey/aria-hidden#readme> |
@@ -256,6 +257,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | astro | 7.4.7 | MIT | <https://astro.build> |
 | axobject-query | 4.1.0 | Apache-2.0 | <https://github.com/A11yance/axobject-query#readme> |
 | bail | 2.0.2 | MIT | <https://github.com/wooorm/bail#readme> |
+| base64-js | 1.5.1 | MIT | <https://github.com/beatgammit/base64-js> |
 | baseline-browser-mapping | 2.11.37 | Apache-2.0 | <https://github.com/web-platform-dx/baseline-browser-mapping#readme> |
 | body-parser | 2.4.0 | MIT | <https://github.com/expressjs/body-parser#readme> |
 | boolbase | 1.0.0 | ISC | <https://github.com/fb55/boolbase> |
@@ -294,6 +296,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | cookie-es | 1.2.3 | MIT | <https://github.com/unjs/cookie-es#readme> |
 | cookie-signature | 1.2.2 | MIT | <https://github.com/visionmedia/node-cookie-signature#readme> |
 | copy-anything | 3.0.5 | MIT | <https://github.com/mesqueeb/copy-anything#readme> |
+| core-util-is | 1.0.3 | MIT | <https://github.com/isaacs/core-util-is#readme> |
 | cors | 2.8.6 | MIT | <https://github.com/expressjs/cors#readme> |
 | cosmiconfig | 8.3.6 | MIT | <https://github.com/cosmiconfig/cosmiconfig#readme> |
 | cron-parser | 5.10.6 | MIT | <https://github.com/harrisiirak/cron-parser#readme> |
@@ -318,6 +321,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | devalue | 6.0.3 | MIT | <https://github.com/sveltejs/devalue#readme> |
 | devlop | 1.1.0 | MIT | <https://github.com/wooorm/devlop#readme> |
 | diff | 9.0.0 | BSD-3-Clause | <https://github.com/kpdecker/jsdiff#readme> |
+| dingbat-to-unicode | 1.0.2 | BSD-2-Clause | <https://github.com/mwilliamson/dingbat-to-unicode#readme> |
 | dom-serializer | 2.0.0 | MIT | <https://github.com/cheeriojs/dom-serializer#readme> |
 | domelementtype | 2.3.0 | BSD-2-Clause | <https://github.com/fb55/domelementtype#readme> |
 | domhandler | 5.0.3 | BSD-2-Clause | <https://github.com/fb55/domhandler#readme> |
@@ -326,6 +330,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | dotenv-expand | 13.0.0 | BSD-2-Clause | <https://github.com/motdotla/dotenv-expand#readme> |
 | drizzle-orm | 0.45.4 | Apache-2.0 | <https://orm.drizzle.team> |
 | dset | 3.1.4 | MIT | <https://github.com/lukeed/dset#readme> |
+| duck | 0.1.12 | BSD | <https://github.com/mwilliamson/duck.js#readme> |
 | dunder-proto | 1.0.1 | MIT | <https://github.com/es-shims/dunder-proto#readme> |
 | ee-first | 1.1.1 | MIT | <https://github.com/jonathanong/ee-first#readme> |
 | electron-to-chromium | 1.5.486 | ISC | <https://github.com/Kilian/electron-to-chromium#readme> |
@@ -411,6 +416,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | http-errors | 2.0.1 | MIT | <https://github.com/jshttp/http-errors#readme> |
 | iconv-lite | 0.4.24, 0.6.3, 0.7.3 | MIT | <https://github.com/pillarjs/iconv-lite> |
 | ieee754 | 1.2.1 | BSD-3-Clause | <https://github.com/feross/ieee754#readme> |
+| immediate | 3.0.6 | MIT | <https://github.com/calvinmetcalf/immediate#readme> |
 | immutable | 5.2.1 | MIT | <https://immutable-js.com> |
 | import-fresh | 3.3.1 | MIT | <https://github.com/sindresorhus/import-fresh#readme> |
 | inherits | 2.0.4 | ISC | <https://github.com/isaacs/inherits#readme> |
@@ -431,6 +437,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | is-promise | 4.0.0 | MIT | <https://github.com/then/is-promise#readme> |
 | is-unicode-supported | 2.1.0 | MIT | <https://github.com/sindresorhus/is-unicode-supported#readme> |
 | is-what | 4.1.16 | MIT | <https://github.com/mesqueeb/is-what#readme> |
+| isarray | 1.0.0 | MIT | <https://github.com/juliangruber/isarray> |
 | isexe | 2.0.0 | ISC | <https://github.com/isaacs/isexe#readme> |
 | iterare | 1.2.1 | ISC | <https://github.com/felixfbecker/iterare#readme> |
 | jiti | 2.7.0 | MIT | <https://github.com/unjs/jiti#readme> |
@@ -443,13 +450,16 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | json-schema-typed | 8.0.2 | BSD-2-Clause | <https://github.com/RemyRylan/json-schema-typed/tree/main/dist/node> |
 | json5 | 2.2.3 | MIT | <http://json5.org/> |
 | jsonc-parser | 3.3.1 | MIT | <https://github.com/microsoft/node-jsonc-parser#readme> |
+| jszip | 3.10.1 | (MIT OR GPL-3.0-or-later) | <https://github.com/Stuk/jszip#readme> |
 | less | 4.9.1 | Apache-2.0 | <http://lesscss.org> |
+| lie | 3.3.0 | MIT | <https://github.com/calvinmetcalf/lie#readme> |
 | lightningcss | 1.33.0 | MPL-2.0 | <https://github.com/parcel-bundler/lightningcss#readme> |
 | lines-and-columns | 1.2.4 | MIT | <https://github.com/eventualbuddha/lines-and-columns#readme> |
 | load-esm | 1.0.3 | MIT | <https://github.com/Borewit/load-esm#readme> |
 | lodash.merge | 4.6.2 | MIT | <https://lodash.com/> |
 | log-symbols | 7.0.1 | MIT | <https://github.com/sindresorhus/log-symbols#readme> |
 | longest-streak | 3.1.0 | MIT | <https://github.com/wooorm/longest-streak#readme> |
+| lop | 0.4.2 | BSD-2-Clause | <https://github.com/mwilliamson/lop#readme> |
 | lru-cache | 11.5.3 | BlueOak-1.0.0 | <https://github.com/isaacs/node-lru-cache#readme> |
 | lru-cache | 5.1.1 | ISC | <https://github.com/isaacs/node-lru-cache#readme> |
 | lucide-react | 1.76.0 | ISC | <https://lucide.dev> |
@@ -458,6 +468,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | magicast | 0.5.5 | MIT | <https://github.com/unjs/magicast#readme> |
 | make-dir | 5.1.0 | MIT | <https://github.com/sindresorhus/make-dir#readme> |
 | make-plural | 7.5.0 | Unicode-DFS-2016 | <https://github.com/eemeli/make-plural#readme> |
+| mammoth | 1.13.0 | BSD-2-Clause | <https://github.com/mwilliamson/mammoth.js#readme> |
 | markdown-extensions | 2.0.0 | MIT | <https://github.com/sindresorhus/markdown-extensions#readme> |
 | markdown-table | 3.1.0 | MIT | <https://github.com/wooorm/markdown-table#readme> |
 | matcher | 4.0.0 | MIT | <https://github.com/sindresorhus/matcher#readme> |
@@ -558,6 +569,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | onnxruntime-common | 1.27.0 | MIT | <https://github.com/Microsoft/onnxruntime#readme> |
 | onnxruntime-node | 1.27.0 | MIT | <https://github.com/Microsoft/onnxruntime#readme> |
 | openid-client | 6.8.9 | MIT | <https://github.com/panva/openid-client> |
+| option | 0.2.4 | BSD-2-Clause | <https://github.com/mwilliamson/node-options#readme> |
 | ora | 9.4.1 | MIT | <https://github.com/sindresorhus/ora#readme> |
 | orderedmap | 2.1.1 | MIT | <https://github.com/marijnh/orderedmap#readme> |
 | oxc-parser | 0.156.0 | MIT | <https://oxc.rs/docs/guide/usage/parser> |
@@ -565,6 +577,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | p-queue | 10.0.0 | MIT | <https://github.com/sindresorhus/p-queue#readme> |
 | package-manager-detector | 1.9.0 | MIT | <https://github.com/antfu-collective/package-manager-detector#readme> |
 | pagefind | 1.6.0 | MIT | <https://github.com/Pagefind/pagefind#readme> |
+| pako | 1.0.11 | (MIT AND Zlib) | <https://github.com/nodeca/pako> |
 | parent-module | 1.0.1 | MIT | <https://github.com/sindresorhus/parent-module#readme> |
 | parse-entities | 4.0.2 | MIT | <https://github.com/wooorm/parse-entities#readme> |
 | parse-json | 5.2.0 | MIT | <https://github.com/sindresorhus/parse-json#readme> |
@@ -598,6 +611,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | prismjs | 1.30.0 | MIT | <https://github.com/PrismJS/prism#readme> |
 | probe-image-size | 7.5.0 | MIT | <https://github.com/nodeca/probe-image-size#readme> |
 | process-ancestry | 0.1.0 | MIT | <https://github.com/ascorbic/process-ancestry> |
+| process-nextick-args | 2.0.1 | MIT | <https://github.com/calvinmetcalf/process-nextick-args> |
 | property-information | 7.2.0 | MIT | <https://github.com/wooorm/property-information#readme> |
 | prosemirror-changeset | 2.4.6 | MIT |  |
 | prosemirror-commands | 1.7.2 | MIT |  |
@@ -624,6 +638,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | react-remove-scroll | 2.7.2 | MIT | <https://github.com/theKashey/react-remove-scroll#readme> |
 | react-remove-scroll-bar | 2.3.8 | MIT | <https://github.com/theKashey/react-remove-scroll-bar#readme> |
 | react-style-singleton | 2.2.3 | MIT | <https://github.com/theKashey/react-style-singleton#readme> |
+| readable-stream | 2.3.8 | MIT | <https://github.com/nodejs/readable-stream#readme> |
 | readdirp | 5.1.1 | MIT | <https://github.com/paulmillr/readdirp> |
 | recma-build-jsx | 1.0.0 | MIT | <https://github.com/mdx-js/recma> |
 | recma-jsx | 1.0.1 | MIT | <https://github.com/mdx-js/recma> |
@@ -651,6 +666,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | router | 2.2.0 | MIT | <https://github.com/pillarjs/router#readme> |
 | rrule-temporal | 2.2.9 | MIT | <https://ggaabe.github.io/rrule-temporal/> |
 | rxjs | 7.8.2 | Apache-2.0 | <https://rxjs.dev> |
+| safe-buffer | 5.1.2 | MIT | <https://github.com/feross/safe-buffer> |
 | safe-identifier | 0.4.2 | ISC | <https://github.com/eemeli/safe-identifier#readme> |
 | safer-buffer | 2.1.2 | MIT | <https://github.com/ChALkeR/safer-buffer#readme> |
 | sass | 1.108.2 | MIT | <https://github.com/sass/dart-sass> |
@@ -663,6 +679,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | send | 1.2.1 | MIT | <https://github.com/pillarjs/send#readme> |
 | serialize-error | 8.1.0, 13.1.0 | MIT | <https://github.com/sindresorhus/serialize-error#readme> |
 | serve-static | 2.2.1 | MIT | <https://github.com/expressjs/serve-static#readme> |
+| setimmediate | 1.0.5 | MIT | <https://github.com/YuzuJS/setImmediate#readme> |
 | setprototypeof | 1.2.0 | ISC | <https://github.com/wesleytodd/setprototypeof> |
 | sharp | 0.34.5, 0.35.5 | Apache-2.0 | <https://sharp.pixelplumbing.com> |
 | shebang-command | 2.0.0 | MIT | <https://github.com/kevva/shebang-command#readme> |
@@ -679,11 +696,13 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | source-map-js | 1.2.2 | BSD-3-Clause | <https://github.com/7rulnik/source-map-js> |
 | space-separated-tokens | 2.0.2 | MIT | <https://github.com/wooorm/space-separated-tokens#readme> |
 | split2 | 4.2.0 | ISC | <https://github.com/mcollina/split2#readme> |
+| sprintf-js | 1.0.3 | BSD-3-Clause | <https://github.com/alexei/sprintf.js#readme> |
 | statuses | 2.0.2 | MIT | <https://github.com/jshttp/statuses#readme> |
 | std-env | 4.3.0 | MIT | <https://github.com/unjs/std-env#readme> |
 | stdin-discarder | 0.3.2 | MIT | <https://github.com/sindresorhus/stdin-discarder#readme> |
 | streamsearch | 1.1.0 | MIT | <https://github.com/mscdex/streamsearch#readme> |
 | string-width | 8.3.0 | MIT | <https://github.com/sindresorhus/string-width#readme> |
+| string_decoder | 1.1.1 | MIT | <https://github.com/nodejs/string_decoder> |
 | stringify-entities | 4.0.4 | MIT | <https://github.com/wooorm/stringify-entities#readme> |
 | strip-ansi | 7.2.0 | MIT | <https://github.com/chalk/strip-ansi#readme> |
 | strtok3 | 10.8.0 | MIT | <https://github.com/Borewit/strtok3#readme> |
@@ -719,6 +738,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | uint8array-extras | 1.6.0 | MIT | <https://github.com/sindresorhus/uint8array-extras#readme> |
 | ultrahtml | 1.7.0 | MIT | <https://github.com/natemoo-re/ultrahtml#README> |
 | uncrypto | 0.1.3 | MIT | <https://github.com/unjs/uncrypto#readme> |
+| underscore | 1.13.8 | MIT | <https://underscorejs.org> |
 | undici | 7.30.1, 8.12.4 | MIT | <https://undici.nodejs.org> |
 | undici-types | 6.21.0 | MIT | <https://undici.nodejs.org> |
 | unified | 11.0.5 | MIT | <https://unifiedjs.com> |
@@ -736,6 +756,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | use-callback-ref | 1.3.3 | MIT | <https://github.com/theKashey/use-callback-ref#readme> |
 | use-sidecar | 1.1.3 | MIT | <https://github.com/theKashey/use-sidecar> |
 | use-sync-external-store | 1.7.0 | MIT | <https://github.com/react/react#readme> |
+| util-deprecate | 1.0.2 | MIT | <https://github.com/TooTallNate/util-deprecate> |
 | varint | 6.0.0 | MIT | <https://github.com/chrisdickinson/varint#readme> |
 | vary | 1.1.2 | MIT | <https://github.com/jshttp/vary#readme> |
 | verkit | 0.5.0 | MIT | <https://github.com/sxzz/verkit#readme> |
@@ -750,7 +771,7 @@ writes the licence texts of what it bundles to `3rdpartylicenses.txt`.
 | xml-crypto | 6.4.0 | MIT | <https://github.com/node-saml/xml-crypto#readme> |
 | xml-encryption | 3.1.0 | MIT | <https://github.com/auth0/node-xml-encryption#readme> |
 | xml2js | 0.6.2 | MIT | <https://github.com/Leonidas-from-XIV/node-xml2js> |
-| xmlbuilder | 11.0.1, 15.1.1 | MIT | <http://github.com/oozcitak/xmlbuilder-js> |
+| xmlbuilder | 10.1.1, 11.0.1, 15.1.1 | MIT | <http://github.com/oozcitak/xmlbuilder-js> |
 | xpath | 0.0.32, 0.0.33, 0.0.35 | MIT | <https://github.com/goto100/xpath#readme> |
 | xtend | 4.0.2 | MIT | <https://github.com/Raynos/xtend> |
 | xxhash-wasm | 1.1.0 | MIT | <https://github.com/jungomi/xxhash-wasm#readme> |

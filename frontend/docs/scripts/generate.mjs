@@ -291,15 +291,17 @@ page(
   renderSettings(env),
 );
 
-// The content model and the MCP server, built (`^build`): their own Zod, for their schemas.
+// The project configuration and the MCP server, built (`^build`): their own Zod, for their
+// schemas. The configuration is the one composed with every component's section, as the API
+// reads it.
 const docsRequire = createRequire(join(docsRoot, 'package.json'));
 const importFrom = (pkg) =>
   import(pathToFileURL(docsRequire.resolve(pkg)).href);
 const zodOf = (pkg) => createRequire(docsRequire.resolve(pkg))('zod');
 
-const model = await importFrom('@openfolia/content-model');
-const modelZod = zodOf('@openfolia/content-model');
-const projectConfig = modelZod.z.toJSONSchema(model.ProjectConfig, {
+const config = await importFrom('@openfolia/project-config');
+const configZod = zodOf('@openfolia/project-config');
+const projectConfig = configZod.z.toJSONSchema(config.ProjectConfig, {
   io: 'input',
   unrepresentable: 'any',
 });

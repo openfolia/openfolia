@@ -1,4 +1,5 @@
-import { ProjectConfig } from '@openfolia/content-model';
+import { configSectionIssueSchemas } from '@openfolia/content-model';
+import { CONFIG_SECTIONS, ProjectConfig } from '@openfolia/project-config';
 import { z } from 'zod';
 import {
   pagedDocument,
@@ -66,44 +67,6 @@ export function toRefResource(ref: Ref): z.infer<typeof RefResource> {
   };
 }
 
-export const IirdsMappingIssueSchema = z
-  .object({
-    code: z
-      .enum([
-        'unmapped-module-type',
-        'unmapped-audience',
-        'unmapped-facet',
-        'unmapped-variant-attribute',
-        'unmapped-lifecycle-phase',
-        'unknown-mapping-key',
-      ])
-      .describe(
-        'Stable. `unmapped-*`: a value the configuration defines that the iiRDS mapping names no class for (an iiRDS package leaves that metadata out, with a warning); `unknown-mapping-key`: a key of the mapping naming nothing the configuration defines (ignored).',
-      ),
-    path: z.string().describe('Where in `iirds`, e.g. `moduleTypes.task`.'),
-    message: z.string(),
-  })
-  .meta({ id: 'IirdsMappingIssue' });
-
-const DitaMappingIssueSchema = z
-  .object({
-    code: z
-      .enum([
-        'unknown-module-type',
-        'unknown-variant-attribute',
-        'unknown-variant-value',
-        'unknown-audience',
-        'unknown-text-attribute',
-        'unknown-safety-symbol',
-      ])
-      .describe(
-        'Stable: the value of the DITA mapping names no module type, variant attribute, variant value, audience level, text attribute or safety symbol of the configuration. A DITA import uses its default there and reports it.',
-      ),
-    path: z.string().describe('Where in `dita`, e.g. `moduleTypes.task`.'),
-    message: z.string(),
-  })
-  .meta({ id: 'DitaMappingIssue' });
-
 const LanguageDirectionIssueSchema = z
   .object({
     code: z
@@ -122,18 +85,8 @@ export const ProjectConfigResource = resourceObject('ProjectConfig', {
   attributes: ProjectConfig,
   meta: z
     .object({
-      iirdsIssues: z
-        .array(IirdsMappingIssueSchema)
-        .optional()
-        .describe(
-          'The check of the iiRDS mapping (`iirds`, #431) against the rest of the configuration, in the configuration’s order: what it leaves unmapped and keys naming nothing. Never refused, only reported. Bounded by the configuration (at most one per value it defines or key the mapping has). Only with an iiRDS mapping.',
-        ),
-      ditaIssues: z
-        .array(DitaMappingIssueSchema)
-        .optional()
-        .describe(
-          'The check of the DITA mapping (`dita`, #432) against the rest of the configuration, in the mapping’s order: each value naming nothing configured. Never refused, only reported. Bounded by the mapping (at most one per value). Only with a DITA mapping.',
-        ),
+      // Each registered section's check (`@openfolia/project-config`), in the sections' order.
+      ...configSectionIssueSchemas(CONFIG_SECTIONS),
       directionIssues: z
         .array(LanguageDirectionIssueSchema)
         .optional()

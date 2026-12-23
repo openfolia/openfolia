@@ -8,7 +8,9 @@ import { join } from 'node:path';
 
 /** Old address to new address, English paths; each also holds under `/de/`. */
 export const REDIRECTS = {
+  // kit:techdoc
   '/guide/integrations/static-portal': '/guide/portal',
+  // /kit:techdoc
 };
 
 const TEXTS = {

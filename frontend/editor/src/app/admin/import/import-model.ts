@@ -178,13 +178,128 @@ export function expired(resource: ImportResource, now: number): boolean {
 export const changeSetOf = (resource: ImportResource): string | null =>
   resource.relationships?.changeSet.data?.id ?? null;
 
+/** The Word importer: it takes a `.docx`, not a ZIP. */
+export const WORD_IMPORTER = 'docx';
+
 /** A file the importer takes: a ZIP, by its name (the server reads the bytes). */
 export const ACCEPTED_FILES = '.zip,application/zip';
+
+/** A Word document, by its name and its type. */
+export const WORD_FILES =
+  '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/** The files the file dialog offers for an importer: a Word document for the Word importer, else a ZIP. */
+export const acceptedFiles = (importer: string | null): string =>
+  importer === WORD_IMPORTER ? WORD_FILES : ACCEPTED_FILES;
+
+/**
+ * A converter's note, read for the "what was dropped or changed" list: its code (the
+ * `[code] ` it starts with, when it has one), its text without it, how many times it happened
+ * (its ` (N times)`, else once) and the module it is about.
+ */
+export interface DroppedNote {
+  readonly code: string | null;
+  readonly text: string;
+  readonly count: number;
+  readonly module: string | null;
+  readonly sourceId: string;
+}
+
+const NOTE_CODE = /^\[([a-z0-9-]+)\]\s+/;
+const NOTE_COUNT = /\s+\((\d+) times(?: in this file)?\)$/;
+
+/** The converter's report as the list of what was dropped or changed, in its order. */
+export function droppedNotes(report: ImportReport): readonly DroppedNote[] {
+  return report.converterReport.map((note) => {
+    const code = NOTE_CODE.exec(note.message)?.[1] ?? null;
+    let text = note.message.replace(NOTE_CODE, '');
+    const times = NOTE_COUNT.exec(text);
+    if (times) text = text.replace(NOTE_COUNT, '');
+    return {
+      code,
+      text,
+      count: times ? Number(times[1]) : 1,
+      module: note.module ?? null,
+      sourceId: note.sourceId,
+    };
+  });
+}
+
+/** What became of what a note is about: kept as text, left out, or changed to fit. */
+export type DroppedKind = 'kept' | 'dropped' | 'changed';
+
+/**
+ * The Word importer's codes (`@openfolia/docx`, `DocxReportCode`): each one's words and what
+ * became of it. Another code shows as it is, as changed.
+ */
+export const DROPPED_CODES: Readonly<
+  Record<string, { readonly key: string; readonly kind: DroppedKind }>
+> = {
+  formatting: {
+    key: 'editor.admin.import.dropped.code.formatting',
+    kind: 'kept',
+  },
+  'internal-link': {
+    key: 'editor.admin.import.dropped.code.internalLink',
+    kind: 'kept',
+  },
+  link: { key: 'editor.admin.import.dropped.code.link', kind: 'kept' },
+  'page-break': {
+    key: 'editor.admin.import.dropped.code.pageBreak',
+    kind: 'dropped',
+  },
+  footnote: {
+    key: 'editor.admin.import.dropped.code.footnote',
+    kind: 'dropped',
+  },
+  comment: { key: 'editor.admin.import.dropped.code.comment', kind: 'dropped' },
+  'image-type': {
+    key: 'editor.admin.import.dropped.code.imageType',
+    kind: 'dropped',
+  },
+  'image-missing': {
+    key: 'editor.admin.import.dropped.code.imageMissing',
+    kind: 'dropped',
+  },
+  'empty-item': {
+    key: 'editor.admin.import.dropped.code.emptyItem',
+    kind: 'dropped',
+  },
+  'unknown-element': {
+    key: 'editor.admin.import.dropped.code.unknownElement',
+    kind: 'dropped',
+  },
+  'table-too-large': {
+    key: 'editor.admin.import.dropped.code.tableTooLarge',
+    kind: 'dropped',
+  },
+  'image-alt': {
+    key: 'editor.admin.import.dropped.code.imageAlt',
+    kind: 'changed',
+  },
+  'nested-table': {
+    key: 'editor.admin.import.dropped.code.nestedTable',
+    kind: 'changed',
+  },
+  'table-header': {
+    key: 'editor.admin.import.dropped.code.tableHeader',
+    kind: 'changed',
+  },
+  'section-depth': {
+    key: 'editor.admin.import.dropped.code.sectionDepth',
+    kind: 'changed',
+  },
+  'list-depth': {
+    key: 'editor.admin.import.dropped.code.listDepth',
+    kind: 'changed',
+  },
+};
 
 /** Codes of the import routes with a text of their own. */
 const IMPORT_ERRORS: Readonly<Record<string, string>> = {
   'too-large': 'editor.admin.import.error.tooLarge',
   'invalid-archive': 'editor.admin.import.error.invalidArchive',
+  'invalid-docx': 'editor.admin.import.error.invalidDocx',
   'import-too-large': 'editor.admin.import.error.importTooLarge',
   'unknown-importer': 'editor.admin.import.error.unknownImporter',
   'invalid-options': 'editor.admin.import.error.invalidOptions',
@@ -195,11 +310,17 @@ const IMPORT_ERRORS: Readonly<Record<string, string>> = {
   'import-not-applicable': 'editor.admin.import.error.notApplicable',
 };
 
-/** The text for a failed import request: the import's own codes, else the general one. */
-export function importErrorText(error: ApiError): TranslatedText {
-  const key = Object.hasOwn(IMPORT_ERRORS, error.code)
-    ? IMPORT_ERRORS[error.code]
-    : undefined;
+/** The text for a failed import request: the import's own codes, else the general one; a Word file's archive in words of its own. */
+export function importErrorText(
+  error: ApiError,
+  importer: string | null = null,
+): TranslatedText {
+  const key =
+    importer === WORD_IMPORTER && error.code === 'invalid-archive'
+      ? 'editor.admin.import.error.invalidDocxArchive'
+      : Object.hasOwn(IMPORT_ERRORS, error.code)
+        ? IMPORT_ERRORS[error.code]
+        : undefined;
   if (!key) return apiErrorText(error);
   const meta = error.errors[0]?.meta ?? {};
   const max = typeof meta['max'] === 'number' ? meta['max'] : 0;

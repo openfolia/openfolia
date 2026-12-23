@@ -8,7 +8,7 @@ import {
   type ImportFile,
   type ImportLimits,
 } from './importer.js';
-import { looksLikeZip, readZip } from './zip-archive.js';
+import { looksLikeZip, readZip } from '../../base/core/zip-archive.js';
 
 /** The built-in importer's ID. */
 export const BUNDLE_IMPORTER = 'bundle';

@@ -12,9 +12,10 @@ describe('service tokens', () => {
     const { id, token, secretHash } = mintServiceToken();
     expect(token).toMatch(SERVICE_TOKEN_PATTERN);
     expect(token.startsWith(`ccms_sat_${id}_`)).toBe(true);
-    expect(token).toHaveLength(9 + 16 + 1 + 64);
+    const prefix = 'ccms_sat_'.length;
+    expect(token).toHaveLength(prefix + 16 + 1 + 64);
     expect(secretHash).toBe(hashServiceToken(token));
-    expect(secretHash).not.toContain(token.slice(26));
+    expect(secretHash).not.toContain(token.slice(prefix + 17));
     expect(isServiceToken(token)).toBe(true);
     expect(serviceTokenId(token)).toBe(id);
   });

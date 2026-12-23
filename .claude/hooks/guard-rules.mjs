@@ -23,7 +23,14 @@
 // the ctx, and the tests pin each by its case; splitting it is its own change.
 import path from 'node:path';
 
+import {
+  COORDINATOR,
+  UNKNOWN_OPTION,
+  coordinatorScript,
+  runsNothing,
+} from './coordinator-scripts.mjs';
 import { guardConfig } from './kit-config.mjs';
+import { managerOptionIsFlag, packageScript } from './package-scripts.mjs';
 import { simpleCommands } from './shell-words.mjs';
 import { subagentFileReason, subagentReason } from './subagent-rules.mjs';
 
@@ -44,6 +51,10 @@ const { mainBranch } = guardConfig();
  *   worktree (`git branch --show-current`), or null (detached, or unknown): the one branch a
  *   subagent working there may push.
  * @property {string} [home] For `~` in paths.
+ * @property {(file: string) => string | null} [readFile] A file's text (null: none, or too
+ *   big): the script files a command runs, read for merge:pr's --accept.
+ * @property {(file: string) => string | null} [realpath] A file's real path (null: none).
+ * @property {string} [projectRoot] The hook's own repository (its main checkout), real path.
  */
 
 /** Env files that never hold secrets: the templates that list the variable names. */
@@ -84,7 +95,608 @@ const REASONS = {
     "Blocked: piping into a shell: the guard can't read what it runs (only an echo/printf of literal text, or a here-document, is read). Write the commands out instead.",
   tooDeep:
     'Blocked: strings handed to a shell are nested too deep to read (bash -c inside bash -c, …, past 8 levels). Run the inner command directly.',
+  accept:
+    'Blocked: --accept is the person\'s: they run it themselves, `! pnpm merge:pr … --accept <URL> "<reason>"` in the prompt or in their own terminal, and confirm it in the dialog it shows. Ask the person; never offer to run it. (Any command that runs something and names merge:pr and the --accept option, or runs a script file or package script that does, counts.)',
+  pty: "Blocked: merge:pr beside a pseudo-terminal tool (script, expect, unbuffer, socat, tmux, screen, a pty module): its --accept confirmation is the person's. Run merge:pr on its own.",
+  gui: "Blocked: GUI scripting (osascript, cliclick, shortcuts, automator, swift, `System Events`, CGEvent, AXUIElement) is refused to every Claude tool call: it could press the person's own confirmations, such as merge:pr's --accept dialog. If you need it, ask the person.",
+  unreadable:
+    "Blocked: this runs a file (or a package.json script) the guard can't read in full (too big to read or scan, or a package.json that isn't JSON), so it can't tell whether it runs merge:pr's --accept or GUI scripting. Run it yourself, or ask the person.",
+  runnerOption:
+    "Blocked: a package runner (npx, pnpm exec, npm exec, …) with an option before its command that the guard doesn't know takes no value, so it can't tell which file runs. Put the option after the command, or run the command directly.",
+  loadVar:
+    'Blocked: an env assignment in front that makes an interpreter load code or modules from elsewhere (RUBYOPT, PERL5OPT, PYTHONPATH, PYTHONSTARTUP, NODE_PATH, LD_PRELOAD, DYLD_*, …; on a line naming merge:pr or --accept, any *OPT*, *PATH* or *STARTUP* variable, except PLAYWRIGHT_BROWSERS_PATH, NX_DAEMON and SKIP_POST_MERGE_CHECK). Run the command without it.',
+  coordinatorCopy:
+    "Blocked: a file named like merge:pr's or sync:main's (merge-pr*.mjs, sync-main*.mjs) that isn't the repository's own scripts/ copy. Run the repository's own: pnpm merge:pr / pnpm sync:main.",
+  otherPackage:
+    "Blocked: a package script that may run in another package (--filter, --workspace, -r, yarn workspace, a directory or workspace option after the script name, an npm_config_*/PNPM_*/YARN_*/BUN_* assignment or a wrapper's change of directory in front, …): the guard reads only the package.json of the directory the command runs in (or the one -C/--dir/--prefix/--cwd names before the script). cd into that package and run the script there.",
+  mergeUnreadable:
+    "Blocked: this merge:pr command has words the guard can't read as written (a `$`, a backtick, a glob or brace character, or arguments fed by another command such as xargs), so it can't tell whether it passes --accept. Write its arguments out literally.",
 };
+
+/** merge:pr by any of its names: the npm script, its files (scripts/merge-pr*.mjs). */
+const MERGE_NAME = /merge[:-]pr/i;
+/**
+ * merge:pr's person-only option as its own word (`--accept`, `--accept=…`), in any spelling the
+ * guard reads; the bare word ("-t accept", a slot named merge-accept) is no option.
+ */
+const ACCEPT = /(?<![\w-])--accept(?![\w-])/i;
+/**
+ * The word in a file's or package script's text (a wrapper that names merge:pr): any accept
+ * (not "accepted"), since code can build the option from pieces (`'-' + '-accept'`).
+ */
+const ACCEPT_TEXT = /accept(?![a-z])/i;
+/** Package-manager options that name the directory whose package.json runs. */
+const DIR_OPTION = /^(?:-C|--dir|--prefix|--cwd)$/;
+const DIR_OPTION_VALUE = /^(?:(?:--dir|--prefix|--cwd)=|-C=?)(.+)$/;
+/**
+ * Package-manager options (and yarn's `workspace`) that pick other packages' package.json, which
+ * the guard can't name; pnpm's `-w` (the workspace root) is found instead (scriptDir).
+ */
+const OTHER_PACKAGE =
+  /^(?:--filter|--filter-prod|-F|--workspace|--workspaces|-ws|-r|--recursive|--include-workspace-root|workspace|--userconfig|--globalconfig)(?:=|$)|^-F.|^-w./;
+/**
+ * A directory or workspace option after the script name (before a `--`): npm reads its own
+ * options there too, so it may pick another package.json. Refused, not resolved.
+ */
+const PACKAGE_OPTION_AFTER =
+  /^(?:-C|--dir|--prefix|--cwd|--filter|--filter-prod|-F|--workspace|--workspaces|--workspace-root|--include-workspace-root|-w|-ws|-r|--recursive)(?:=|$)|^-[CFw]./;
+/**
+ * In front of a package-script run: a package manager's own settings (`npm_config_prefix=…`,
+ * `PNPM_…`, yarn's and bun's), or a wrapper's change of directory (`env -C`, `sudo -D`,
+ * `--chdir`), which can pick another package.json than the one the guard reads.
+ */
+const PACKAGE_PREFIX = {
+  test: (word) =>
+    MANAGER_SETTING.test(word) ||
+    /^(?:-C|-D|--chdir)(?:=|$)|^-[CD]./.test(word),
+};
+/** A package manager's own setting (`npm_config_prefix=…`, `PNPM_…`), in any case. */
+const MANAGER_SETTING = /^(?:npm_config_|pnpm_|yarn_|bun_)\w*(?:=|$)/i;
+
+/**
+ * The directory whose package.json a package manager's options (`before`, the words between
+ * the manager and its script) run a script of: `dir`, or the one `-C`/`--dir`/`--prefix`/`--cwd`
+ * names, or pnpm's workspace root for `-w`/`--workspace-root` (the nearest folder up with a
+ * pnpm-workspace.yaml); null when it picks packages the guard can't name (OTHER_PACKAGE, npm's
+ * `-w <name>`) or the root isn't found.
+ */
+function scriptDir(manager, before, dir, ctx) {
+  let at = dir;
+  for (let i = 0; i < before.length; i++) {
+    const word = before[i];
+    const glued = DIR_OPTION_VALUE.exec(word);
+    if (DIR_OPTION.test(word) && before[i + 1] !== undefined)
+      at = resolvePath(at, before[++i], ctx);
+    else if (glued) at = resolvePath(at, glued[1], ctx);
+    else if (OTHER_PACKAGE.test(word)) return null;
+    else if (word === '-w' || word === '--workspace-root') {
+      // npm's -w names a workspace; pnpm's is the root (package-scripts.mjs OWN).
+      if (manager !== 'pnpm' || !ctx.readFile) return null;
+      let root = at;
+      while (ctx.readFile(path.join(root, 'pnpm-workspace.yaml')) == null) {
+        if (path.dirname(root) === root) return null;
+        root = path.dirname(root);
+      }
+      at = root;
+    }
+  }
+  return at;
+}
+/** Wrapper options that change the directory, the user or how the rest is split. */
+const MOVING_OPTIONS = new Set(['-C', '-D', '--chdir', '-S', '--split-string']);
+
+/**
+ * Whether a package script's prefix keeps the directory and user the guard reads: no sudo or
+ * doas, none of MOVING_OPTIONS, and env with no option but `-u NAME` (a bundle such as
+ * `env -iC dir` is not plain). Other wrappers' options (`nice -n5`, `caffeinate -i`,
+ * `timeout --foreground`) and words (`xargs`, `do`) change neither.
+ */
+function plainPrefix(prefix) {
+  let wrapper = null;
+  for (let i = 0; i < prefix.length; i++) {
+    const word = prefix[i];
+    if (word === 'sudo' || word === 'doas') return false;
+    if (WRAPPERS.has(word)) wrapper = word;
+    else if (word.startsWith('-') && MOVING_OPTIONS.has(word)) return false;
+    // env changes the directory or splits its words by options (bundled too: `-iC dir`):
+    // only `-u NAME`/`--unset NAME` is read exactly.
+    else if (wrapper === 'env' && word.startsWith('-')) {
+      if (word !== '-u' && word !== '--unset') return false;
+      i++;
+    }
+  }
+  return true;
+}
+
+/** Subcommands that run a script in every package, per manager (`pnpm m` is pnpm's `multi`). */
+const CROSS_PACKAGE = {
+  pnpm: new Set(['recursive', 'multi', 'm']),
+  yarn: new Set(['workspaces']),
+};
+/** The words after which a manager's next word is a script's name (package-scripts.mjs RUN). */
+const RUN_WORDS = new Set(['run', 'run-script', 'rum', 'urn']);
+/** Characters the shell expands: the word as written isn't what the command gets. */
+const EXPANDS = /[$`*?[\]{}\\]/;
+/**
+ * pre-tool-use.mjs's readFile text for a file too big to read or scan: running it is refused
+ * (fail closed).
+ */
+export const TOO_BIG = '\u0000(too big for the guard to read)';
+
+/** Tools that give a command a pseudo-terminal, or type into one (python's `pty` by text). */
+const PTY_TOOLS = new Set(
+  'script expect unbuffer socat tmux screen zpty empty pty osascript cliclick'.split(
+    ' ',
+  ),
+);
+const PTY_TEXT = /\bpty\b|openpty|forkpty|node-pty/i;
+/**
+ * GUI scripting: what can press a dialog's button for the person. The tools by name where a
+ * command may run them (Shortcuts, Automator, and Swift, which reaches the event and
+ * accessibility APIs); in text, also what code calls them by: Quartz events and event taps
+ * (CGEvent*, kCGEvent*), the accessibility API (AXUIElement*), `shortcuts run`. The bare word
+ * "shortcuts" (the docs generate keyboard-shortcut pages) and "swift" are no text to go by.
+ * GUI_TOOLS count as any word's last segment; GUI_NAMES (common words: the editor has a
+ * shortcuts/ folder) as the bare word anywhere, and by last segment only as the command run
+ * (`/usr/bin/shortcuts`, `./bin/swift`: guiReason).
+ */
+const GUI_TOOLS = new Set(['osascript', 'cliclick']);
+const GUI_NAMES = new Set(['shortcuts', 'automator', 'swift']);
+/** Whether a word of a command that may run something names a GUI scripting tool. */
+const guiWord = (word) =>
+  GUI_TOOLS.has(path.basename(word)) || GUI_NAMES.has(word);
+const GUI_TEXT =
+  /system\s+events|\bosascript\b|\bcliclick\b|\bautomator\b|\bshortcuts\s+run\b|CGEvent|AXUIElement/i;
+/** The repository's own coordinator scripts: scripts/ of the main checkout or a slot. */
+const OWN_COORDINATOR =
+  /^(?:\/\.claude\/worktrees\/[^/]+)?\/scripts\/(?:merge-pr|sync-main)(?:-[\w.-]*)?\.mjs$/;
+
+/**
+ * Whether `file` (absolute) is the repository's own copy of a coordinator script, by its real
+ * path under ctx.projectRoot (fail closed: unknown is not).
+ */
+function ownCoordinatorFile(file, ctx) {
+  const real = ctx.realpath?.(file);
+  const root = ctx.projectRoot;
+  return (
+    typeof real === 'string' &&
+    typeof root === 'string' &&
+    real.startsWith(`${root}/`) &&
+    OWN_COORDINATOR.test(real.slice(root.length))
+  );
+}
+
+/** The words of the commands on a line that may run something (runsNothing: not a reader). */
+function runningWords(commands) {
+  return allCommands(commands).flatMap((c) => {
+    if (c.subshell) return [];
+    const words = stripPrefix(c.words);
+    const prefix = c.words.slice(0, c.words.length - words.length);
+    return runsNothing(words, prefix) && !c.inner?.length ? [] : c.words;
+  });
+}
+
+/**
+ * merge:pr beside a pseudo-terminal tool on the line (any word of a command that may run
+ * something: `xargs script …`, `find -exec tmux …`, `pnpm exec expect …`): its --accept
+ * confirmation is the person's.
+ */
+function ptyReason(commands, command) {
+  const text = lineText(commands, command);
+  if (!MERGE_NAME.test(text)) return null;
+  const pty =
+    PTY_TEXT.test(text) ||
+    runningWords(commands).some((word) => PTY_TOOLS.has(path.basename(word)));
+  return pty ? REASONS.pty : null;
+}
+
+/**
+ * GUI scripting, on any line: osascript or cliclick where a command may run it, or
+ * `System Events` in a command that runs something (it can click merge:pr's --accept dialog).
+ * merge:pr's own osascript is no Bash tool call, so this never meets it.
+ */
+function guiReason(commands, command) {
+  const words = runningWords(commands);
+  if (words.length === 0) return null;
+  // In command position, GUI_NAMES count by basename too (`./bin/swift`).
+  const runsGuiName = allCommands(commands).some((c) => {
+    const [name] = stripPrefix(c.words);
+    return name !== undefined && GUI_NAMES.has(path.basename(name));
+  });
+  return words.some(guiWord) ||
+    runsGuiName ||
+    GUI_TEXT.test(lineText(commands, command))
+    ? REASONS.gui
+    : null;
+}
+
+/**
+ * A line that runs a package script and also exports settings for it: `export`, `declare -x`
+ * or `typeset -x` of a package manager's setting (or of a name the guard can't read), `set`
+ * with `-a`/`-k` (bundled too) or `-o allexport`/`-o keyword`, or `source`/`.` of a file. An
+ * npm_config_* or PNPM_* set so can pick another package.json, so the line is refused rather
+ * than read. Other exports (`export CI=1`) and options (`set -euo pipefail`) pass.
+ */
+function packageLineReason(commands) {
+  const lines = allCommands(commands).map((c) => stripPrefix(c.words));
+  const runsScript = lines.some(
+    (w) => w.length > 0 && packageScript(path.basename(w[0]), w.slice(1)),
+  );
+  if (!runsScript) return null;
+  // The names exported (before any `=`): a manager's setting, or one the shell expands.
+  const setting = (words) =>
+    words.some((w) => {
+      const name = w.split('=')[0];
+      return (
+        !w.startsWith('-') && (MANAGER_SETTING.test(name) || EXPANDS.test(name))
+      );
+    });
+  const exports = lines.some(([name, ...rest]) => {
+    if (name === 'source' || name === '.') return true;
+    if (name === 'export') return setting(rest);
+    // zsh reads an option's name in any case and with underscores (`ALL_EXPORT`).
+    const exporting = (w) =>
+      !/^\w+$/.test(w ?? '') ||
+      /^(?:no)?(?:allexport|keyword)$/.test(w.toLowerCase().replace(/_/g, ''));
+    if (name === 'set')
+      return rest.some(
+        (w, i) =>
+          /^[-+]\w*[ak]/.test(w) ||
+          (/^[-+]\w*o$/.test(w) && exporting(rest[i + 1])),
+      );
+    if (name === 'setopt') return rest.some(exporting);
+    if (name === 'declare' || name === 'typeset')
+      return rest.some((w) => /^-\w*x/.test(w)) && setting(rest);
+    return false;
+  });
+  return exports ? REASONS.otherPackage : null;
+}
+
+/** A line's text as written and as the shell gets it (quotes removed, `$'…'` decoded). */
+function lineText(commands, command) {
+  const words = allCommands(commands).flatMap((c) => c.words);
+  // zsh drops the backslash of an escape bash keeps (`$'mer\ge:pr'`): both readings count.
+  return [
+    command,
+    command.replace(/\\/g, ''),
+    ...words,
+    ...words.map((w) => w.replace(/\\/g, '')),
+  ].join('\n');
+}
+
+/** Commands that run the script file named among their operands (`source` reads it in). */
+const FILE_RUNNERS = new Set(
+  'sh bash zsh dash ksh mksh fish node nodejs bun deno tsx ts-node vite-node python python3 perl ruby php source .'.split(
+    ' ',
+  ),
+);
+
+/**
+ * merge:pr's --accept is the person's alone (scripts/merge-pr-plan.mjs): a Bash call that runs
+ * something and whose text names merge:pr (or one of its files) and the --accept option (ACCEPT),
+ * nested strings and variables included, is refused, in every session. The person types it
+ * with `!`, which runs no tool call and so no PreToolUse hook.
+ */
+function acceptLineReason(commands, command) {
+  const text = lineText(commands, command);
+  // Only on a line of plain words (paths, names, options: `-t accept`, a slot named
+  // merge-accept) is the option needed as its own word. A word with anything else in it (a
+  // space, a quote, a `+`, a parenthesis, …) may be code that builds the option from pieces
+  // (`python3 -c "…'-'+'-accept'…"`), so there any accept counts.
+  const plain = allCommands(commands).every((c) =>
+    c.words.every((word) => /^[\w./:@=,-]*$/.test(word)),
+  );
+  const accepts = plain ? ACCEPT.test(text) : ACCEPT_TEXT.test(text);
+  if (!MERGE_NAME.test(text) || !accepts) return null;
+  const runs = allCommands(commands).some((c) => {
+    if (c.subshell) return false;
+    if (c.inner?.length || c.tooDeep || c.pipedShell) return true;
+    const words = stripPrefix(c.words);
+    return !runsNothing(words, c.words.slice(0, c.words.length - words.length));
+  });
+  return runs ? REASONS.accept : null;
+}
+
+/**
+ * One command that runs merge:pr: refused when a word of it says accept once the shell has
+ * removed its quotes (`--acc""ept`), and, outside a subagent (whom the merge rule refuses
+ * anyway), when the guard can't read its words as the script gets them (EXPANDS, or arguments
+ * from the command in front: `xargs pnpm merge:pr …`).
+ */
+function mergeArgsReason(words, prefix, later, subagent) {
+  const target = coordinatorScript(words, prefix);
+  const merge =
+    target === 'merge:pr' ||
+    (target === UNKNOWN_OPTION && MERGE_NAME.test(words.join(' ')));
+  if (!merge) return null;
+  const all = [...prefix, ...words];
+  if (all.some((word) => ACCEPT.test(word))) return REASONS.accept;
+  // One of the coordinator's settings in front whose value starts with the home directory
+  // reads as written (`PLAYWRIGHT_BROWSERS_PATH=$HOME/…`); every other `$` stays unreadable.
+  const read = [
+    ...prefix.map((word) =>
+      MERGE_LINE_VARS.test(word)
+        ? word.replace(/^(\w+=)(?:\$HOME|\$\{HOME\})(?=\/|$)/, '$1')
+        : word,
+    ),
+    ...words,
+  ];
+  if (!subagent && (later || read.some((word) => EXPANDS.test(word))))
+    return REASONS.mergeUnreadable;
+  return null;
+}
+
+/** Runner options whose value is a file the runner loads as code. */
+const LOAD_FILE_OPTIONS = new Set([
+  '--require',
+  '-r',
+  '--import',
+  '--loader',
+  '--experimental-loader',
+  '--preload',
+  '--rcfile',
+  '--init-file',
+]);
+/** Env variables that name a file a shell or Node loads as code. */
+const LOAD_FILE_VARS = /^(BASH_ENV|ENV|ZDOTDIR|NODE_OPTIONS)=([\s\S]*)$/;
+
+/** Variables that make an interpreter or the loader take code from elsewhere: refused in front. */
+const LOAD_VARS =
+  /^(RUBYOPT|RUBYLIB|PERL5OPT|PERL5LIB|PERLLIB|PERL5DB|PYTHONPATH|PYTHONSTARTUP|PYTHONHOME|PYTHONUSERBASE|PYTHONINSPECT|NODE_PATH|NODE_REPL_EXTERNAL_MODULE|LD_PRELOAD|LD_LIBRARY_PATH|LD_AUDIT|DYLD_\w+|JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|PROMPT_COMMAND|BASH_FUNC_\w+)=/;
+/**
+ * On a line naming merge:pr or --accept, any variable of these shapes in front is refused too,
+ * except exactly the coordinator's own (MERGE_LINE_VARS).
+ */
+const LOAD_SHAPED_VAR = /^\w*(OPT|PATH|STARTUP)\w*=/i;
+/** The settings the coordinator's merge line carries, allowed in front of merge:pr. */
+const MERGE_LINE_VARS =
+  /^(?:PLAYWRIGHT_BROWSERS_PATH|NX_DAEMON|SKIP_POST_MERGE_CHECK)=/;
+/** npx's flags known to take no value (anything else before the command is refused). */
+const RUNNER_NO_VALUE = new Set([
+  '-y',
+  '--yes',
+  '--no',
+  '--no-install',
+  '-q',
+  '--quiet',
+  '-s',
+  '--silent',
+  '--prefer-offline',
+  '--offline',
+]);
+const MANAGERS = new Set(['npm', 'pnpm', 'yarn', 'bun']);
+/**
+ * The manager options known to take no value, per manager (npm's `-w` and bun's `-r` take
+ * one, so they aren't shared). Any other option before exec/x/dlx is refused.
+ */
+const MANAGER_NO_VALUE = {
+  pnpm: new Set([
+    '-r',
+    '--recursive',
+    '-w',
+    '--workspace-root',
+    '--parallel',
+    '-s',
+    '--silent',
+  ]),
+};
+/** The subcommands that run a package's bin. */
+const EXEC = ['exec', 'x', 'dlx'];
+/** Manager options known to take the next word as their value (the rest, see MANAGER_NO_VALUE). */
+const MANAGER_VALUE = new Set([
+  '--filter',
+  '-F',
+  '-C',
+  '--dir',
+  '--prefix',
+  '--cwd',
+  '--workspace',
+  '--reporter',
+  '--loglevel',
+]);
+/** Runner options known to take the next word as their value: the package to install. */
+const RUNNER_VALUE = new Set(['-p', '--package']);
+const RUNNERS = new Set(['npx', 'pnpx', 'bunx']);
+
+/**
+ * Where a package runner's command starts in `words` (past `npx`, or `pnpm exec`, and the
+ * runner's flags), `-1` when an option the guard doesn't know comes first (its value could be
+ * the command: fail closed), or null when the words run no package runner. A manager with
+ * options before `exec|x|dlx` (`pnpm -C dir exec …`) is one too.
+ */
+function runnerCommandStart(words) {
+  const name = path.basename(words[0] ?? '');
+  let i;
+  if (RUNNERS.has(name)) i = 1;
+  else if (MANAGERS.has(name)) {
+    // The manager's own options, read past (a value option takes the next word).
+    const noValue = MANAGER_NO_VALUE[name] ?? new Set();
+    const execIn = (from, to) =>
+      words.slice(from, to).some((word) => EXEC.includes(word));
+    let k = 1;
+    for (; k < words.length && words[k].startsWith('-'); k++) {
+      const option = words[k].split('=')[0];
+      if (MANAGER_VALUE.has(option) && !words[k].includes('=')) k++;
+      else if (!noValue.has(option) && !MANAGER_VALUE.has(option)) {
+        // An option it doesn't know: its value might be the subcommand (fail closed).
+        return execIn(k + 1) ? -1 : null;
+      }
+    }
+    if (!EXEC.includes(words[k])) {
+      // A value option took exec/x/dlx as its value: maybe it takes none (fail closed).
+      return execIn(1, k) ? -1 : null;
+    }
+    i = k + 1;
+  } else return null;
+  for (; i < words.length && words[i].startsWith('-'); i++) {
+    if (words[i] === '--') return i + 1;
+    // A shell string (`-c '…'`): shell-words.mjs reads it as commands of its own.
+    if (/^(-c|--call|--shell-mode)(=|$)/.test(words[i])) return words.length;
+    // Only asks (`npx --version`): runs no command.
+    if (/^(-v|--version|-h|--help)$/.test(words[i])) return words.length;
+    const option = words[i].split('=')[0];
+    if (RUNNER_VALUE.has(option)) {
+      if (!words[i].includes('=')) i++;
+    } else if (!RUNNER_NO_VALUE.has(option)) return -1;
+  }
+  return i;
+}
+
+/**
+ * The files a command loads or runs as code: its own path (`./x.sh`), each operand of a
+ * FILE_RUNNERS command (behind a package runner too: `pnpm exec bash x.sh`), the value of a
+ * load option (`--require=x.cjs`, `--import x.mjs`, `--rcfile x`), and the files a BASH_ENV,
+ * ENV, ZDOTDIR or NODE_OPTIONS assignment in front names. Null when a package runner's
+ * command can't be told (runnerCommandStart: an option it doesn't know before it).
+ */
+function codeFiles(words, prefix) {
+  const files = [];
+  for (const word of prefix) {
+    const match = LOAD_FILE_VARS.exec(word);
+    if (!match) continue;
+    if (match[1] === 'NODE_OPTIONS') {
+      const loaded = codeFiles(['node', ...match[2].split(/\s+/)], []);
+      if (loaded === null) return null;
+      files.push(...loaded);
+    } else files.push(match[2]);
+  }
+  let rest = words;
+  for (
+    let start = runnerCommandStart(rest);
+    start !== null;
+    start = runnerCommandStart(rest)
+  ) {
+    if (start === -1) return null;
+    rest = rest.slice(start);
+  }
+  if (rest.length === 0) return files;
+  if (rest[0].includes('/')) files.push(rest[0]);
+  if (!FILE_RUNNERS.has(path.basename(rest[0]))) return files;
+  for (let i = 1; i < rest.length; i++) {
+    const word = rest[i];
+    const eq = word.indexOf('=');
+    const option = eq > 0 ? word.slice(0, eq) : word;
+    if (LOAD_FILE_OPTIONS.has(option))
+      files.push(eq > 0 ? word.slice(eq + 1) : (rest[++i] ?? ''));
+    else if (!word.startsWith('-')) files.push(word);
+  }
+  return files;
+}
+
+/**
+ * A wrapper written to get past mergeArgsReason: a file the command loads or runs as code
+ * (codeFiles), or the package.json script a package manager runs (one level, from the
+ * directory it runs in), that names merge:pr, when it or the command line says accept (a
+ * w.sh holding `pnpm merge:pr "$@"`, run with --accept after it). A file whose real path is one
+ * of merge:pr's own (a symlink to it too) is merge:pr itself: the line's accept counts. A file
+ * of such a name that isn't the repository's own scripts/ copy (ownCoordinatorFile, by real
+ * path) is refused, and so is a file that scripts the GUI (GUI_TEXT) or is too big to read or
+ * scan (TOO_BIG).
+ */
+function acceptScriptReason(words, prefix, dir, ctx) {
+  if (words.length === 0) return null;
+  const line = [...prefix, ...words];
+  const runs = !runsNothing(words, prefix);
+  if (runs && prefix.some((word) => LOAD_VARS.test(word)))
+    return REASONS.loadVar;
+  if (
+    runs &&
+    line.some((word) => MERGE_NAME.test(word) || ACCEPT.test(word)) &&
+    prefix.some(
+      (word) => LOAD_SHAPED_VAR.test(word) && !MERGE_LINE_VARS.test(word),
+    )
+  )
+    return REASONS.loadVar;
+  const loaded = codeFiles(words, prefix);
+  if (loaded === null) return REASONS.runnerOption;
+  const lineAccepts = line.some((word) => ACCEPT.test(word));
+  // A file or package script that names merge:pr can build the option from a bare word it is
+  // given (`bash w.sh accept`, `"--$1"`): there any accept on the line counts.
+  const lineSaysAccept = line.some((word) => ACCEPT_TEXT.test(word));
+  /** Why a file's (or package script's) text refuses the command, or null. */
+  const textReason = (text) => {
+    if (text === TOO_BIG) return REASONS.unreadable;
+    if (typeof text !== 'string') return null;
+    if (GUI_TEXT.test(text)) return REASONS.gui;
+    return MERGE_NAME.test(text) && (lineSaysAccept || ACCEPT_TEXT.test(text))
+      ? REASONS.accept
+      : null;
+  };
+  for (const operand of loaded) {
+    const file = resolvePath(dir, operand, ctx);
+    const real = ctx.realpath?.(file) ?? file;
+    if (
+      COORDINATOR.file(path.basename(file)) ||
+      COORDINATOR.file(path.basename(real))
+    ) {
+      if (!ownCoordinatorFile(file, ctx)) return REASONS.coordinatorCopy;
+      if (lineAccepts) return REASONS.accept;
+    } else {
+      const reason = textReason(ctx.readFile?.(file));
+      if (reason) return reason;
+    }
+  }
+  const run = packageScript(path.basename(words[0]), words.slice(1));
+  const manager = path.basename(words[0]);
+  // A package script the guard can't pin to one package.json is refused, not parsed further:
+  // an option before its name the tables don't know exactly (an abbreviation too), any
+  // option in front (a wrapper's: `env -iC dir`, `sudo -D dir`), npm settings in front, and
+  // for npm, which reads its own options after the name too, any it doesn't know as a flag.
+  if (run?.unknown) return REASONS.otherPackage;
+  if (
+    run?.script &&
+    (prefix.some((word) => PACKAGE_PREFIX.test(word)) || !plainPrefix(prefix))
+  )
+    return REASONS.otherPackage;
+  // The manager's words before the script's name (not the name itself).
+  const before = run?.script
+    ? words.slice(1, words.length - run.args.length - 1)
+    : [];
+  // A subcommand that runs a script in every package (`pnpm recursive|multi|m run w`, `yarn
+  // workspaces foreach … run w`), unless the script of that name was asked for by `run`.
+  const crossPackage =
+    Boolean(run?.script) &&
+    !RUN_WORDS.has(before.at(-1)) &&
+    (CROSS_PACKAGE[manager]?.has(run.script) ?? false);
+  const end = run?.script ? run.args.indexOf('--') : -1;
+  const after = !run?.script ? [] : end < 0 ? run.args : run.args.slice(0, end);
+  /**
+   * Options after a script's name that may pick another package.json: npm reads its own there
+   * (any it doesn't know as a flag is refused); for the others, a directory or workspace option
+   * after a script asked for by `run` or named in package.json (a tool's own `-w`, `pnpm tsc
+   * -w`, `pnpm add -w x`, is not the manager's).
+   */
+  const afterReason = (scripts) =>
+    (manager === 'npm' &&
+      after.some(
+        (word) => word.startsWith('-') && !managerOptionIsFlag(manager, word),
+      )) ||
+    ((RUN_WORDS.has(before.at(-1)) || Object.hasOwn(scripts, run.script)) &&
+      after.some((word) => PACKAGE_OPTION_AFTER.test(word)))
+      ? REASONS.otherPackage
+      : null;
+  const runDir = run?.script ? scriptDir(manager, before, dir, ctx) : dir;
+  if (runDir === null) return REASONS.otherPackage;
+  if (run?.script && ctx.readFile) {
+    const text = ctx.readFile(path.join(runDir, 'package.json')) ?? '';
+    // Too big to read in full (TOO_BIG or scanned words, both after a NUL), or not JSON: refused.
+    if (text.startsWith('\u0000')) return REASONS.unreadable;
+    let scripts;
+    try {
+      scripts = text.trim() === '' ? {} : JSON.parse(text)?.scripts;
+    } catch {
+      return REASONS.unreadable;
+    }
+    const reason =
+      afterReason(scripts && typeof scripts === 'object' ? scripts : {}) ??
+      textReason(scripts?.[run.script]);
+    if (reason) return reason;
+  } else if (run?.script) {
+    const reason = afterReason({});
+    if (reason) return reason;
+  }
+  return crossPackage ? REASONS.otherPackage : null;
+}
 
 /** Words that read a file's content (or copy it somewhere else). */
 const READERS = new Set(
@@ -267,8 +879,13 @@ function subagentPushLineReason(commands) {
 
 function bashReason(command, ctx, subagent = false) {
   const commands = simpleCommands(command);
-  // The other rules first, so their more specific messages win; then the push-line rule.
+  // merge:pr's --accept first, in every session; the other rules next, so their more specific
+  // messages win; then the push-line rule.
   return (
+    acceptLineReason(commands, command) ??
+    guiReason(commands, command) ??
+    packageLineReason(commands) ??
+    ptyReason(commands, command) ??
     commandsReason(commands, ctx.cwd, command, ctx, subagent) ??
     (subagent ? subagentPushLineReason(commands) : null)
   );
@@ -449,9 +1066,11 @@ function wordsReason(
     pkillReason(name, rest) ??
     gitReason(name, rest, where, prefix, ctx) ??
     heredocBodyReason(name, rest, command) ??
+    mergeArgsReason(words, prefix, later, subagent) ??
     (subagent
       ? subagentReason(words, where, ctx, prefix, later, written)
-      : null)
+      : null) ??
+    acceptScriptReason(words, prefix, dir, ctx)
   );
 }
 

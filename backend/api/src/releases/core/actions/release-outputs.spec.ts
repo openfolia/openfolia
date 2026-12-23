@@ -96,7 +96,9 @@ import {
   FakeOfflineSite,
   TextHtmlRenderer,
 } from '../../../../tests/fakes/fake-offline-site.js';
-import { BuildOfflinePackageAction } from './build-offline-package.action.js';
+import { BuildOfflinePackageAction } from '../../../preview/core/actions/build-offline-package.action.js';
+import { ManualPdfOutputHandler } from '../../../manuals/core/manual-pdf-output-handler.js';
+import { ReleaseOutputHandlers } from '../release-output-handler.js';
 
 const config = ProjectConfig.parse({
   ...baseConfig,
@@ -212,23 +214,27 @@ function setup() {
   const render = new RenderReleaseOutputAction(
     outputs,
     store,
-    history.openSnapshot,
-    new RenderManualPdfAction(new ResolveManualAction(), renderer),
+    new ReleaseOutputHandlers([
+      new ManualPdfOutputHandler(
+        history.openSnapshot,
+        new RenderManualPdfAction(new ResolveManualAction(), renderer),
+      ),
+      new BuildOfflinePackageAction(
+        history.openSnapshot,
+        new ResolveManualAction(),
+        html,
+        new FakeOfflineSite(),
+        outputs,
+        blobs,
+        { maxBytes: 2 ** 31 },
+      ),
+    ]),
     blobs,
     fail,
     unit,
     storage.quota,
     schedule,
     events,
-    new BuildOfflinePackageAction(
-      history.openSnapshot,
-      new ResolveManualAction(),
-      html,
-      new FakeOfflineSite(),
-      outputs,
-      blobs,
-      { maxBytes: 2 ** 31 },
-    ),
   );
   let at = Date.parse('2026-03-01T10:00:00Z');
   const release = (
@@ -3312,8 +3318,12 @@ describe('offline packages (#59)', () => {
     await t.plan.handle({ releaseId: r.id });
     // The PDFs first, then the limit for the packages.
     const build = (
-      t.render as unknown as { packages: { settings: { maxBytes: number } } }
-    ).packages;
+      t.render as unknown as {
+        handlers: {
+          of(kind: 'offline-package'): { settings: { maxBytes: number } };
+        };
+      }
+    ).handlers.of('offline-package');
     build.settings.maxBytes = 200;
     await t.renderAll();
     const rows = await t.outputs.all(r.id);

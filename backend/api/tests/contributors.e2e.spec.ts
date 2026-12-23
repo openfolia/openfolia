@@ -374,10 +374,12 @@ describe('what a contributor may not do: 403', () => {
   const ADMIN_ROUTES = [
     'GET /audit-events',
     'GET /audit-events/export',
+    // kit:techdoc
     'GET /importers',
     'POST /imports',
     'GET /imports/:importId',
     'POST /imports/:importId/apply',
+    // /kit:techdoc
     'GET /roles',
     'POST /roles',
     'GET /roles/:roleId',

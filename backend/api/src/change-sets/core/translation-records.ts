@@ -2,10 +2,10 @@ import {
   ConfigParseError,
   ManifestParseError,
   PageDesignParseError,
-  parseConfig,
   parseManifest,
   parsePageDesign,
 } from '@openfolia/content-model';
+import { parseConfig } from '@openfolia/project-config';
 import type { Actor } from '../../access/core/actor.js';
 import { allowsAllIn, allowsManual } from '../../access/core/allows.js';
 import { UnprocessableError } from '../../base/core/errors.js';

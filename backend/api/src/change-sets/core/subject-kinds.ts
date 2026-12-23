@@ -12,16 +12,12 @@ import {
   parsePageDesign,
   printPageDesign,
   Module,
-  parseConfig,
   parseManifest,
   parseModule,
   parseTerm,
-  printConfig,
   printManifest,
   printModule,
   printTerm,
-  type ProjectConfig,
-  StrictProjectConfig,
   Term,
   TERM_SCHEMA_VERSION,
   TermParseError,
@@ -35,6 +31,12 @@ import {
   isConfigFileName,
   utf8Length,
 } from '@openfolia/content-model';
+import {
+  parseConfig,
+  printConfig,
+  type ProjectConfig,
+  StrictProjectConfig,
+} from '@openfolia/project-config';
 import { designIssues } from './design-issues.js';
 import { z } from 'zod';
 import type { Actor } from '../../access/core/actor.js';

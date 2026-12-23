@@ -17,18 +17,25 @@ at `/api/docs` on your OpenFolia.
 
 ## What it gives
 
-| Routes                                                                               | What                                                                                                 |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `/config`, `/refs`                                                                   | The project configuration (languages, module types, audiences, variant attributes) and the refs.     |
-| `/modules`, `/modules/{lang}/{id}`                                                   | Single modules, their history and comparisons.                                                       |
-| `/manuals`, `/manuals/{id}`, `/manuals/{id}/variants/{variant}/{lang}`               | Manuals and the resolved manual: one variant and language, the modules in reading order.             |
-| `…/html`, `…/pdf`, `/modules/{lang}/{id}/preview`                                    | The server's own rendering, as an HTML page or a PDF.                                                |
-| `/assets/{hash}`, `/symbols/{id}`                                                    | Images and attachments by their hash, safety symbols.                                                |
-| `/releases`, `/releases/{id}`, `/releases/{id}/changes`, `/changelog`                | Releases, what each changed, the changelog.                                                          |
-| `/releases/{id}/outputs`, `…/outputs/archive`, `…/iirds-packages`, `…/dita-packages` | A release's files, and its [iiRDS](/guide/releases/iirds) and [DITA](/guide/releases/dita) packages. |
-| `/search`, `/chunks`, `/changes`                                                     | Search, retrieval chunks, the change feed.                                                           |
-| `/terms`, `/terms/export`                                                            | The terminology.                                                                                     |
-| `/d/…`, `/stable-addresses`                                                          | Manuals' stable addresses and their QR codes.                                                        |
+| Routes                                                                 | What                                                                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `/config`, `/refs`                                                     | The project configuration (languages, module types, audiences, variant attributes) and the refs. |
+| `/modules`, `/modules/{lang}/{id}`                                     | Single modules, their history and comparisons.                                                   |
+| `/manuals`, `/manuals/{id}`, `/manuals/{id}/variants/{variant}/{lang}` | Manuals and the resolved manual: one variant and language, the modules in reading order.         |
+| `…/html`, `…/pdf`, `/modules/{lang}/{id}/preview`                      | The server's own rendering, as an HTML page or a PDF.                                            |
+| `/assets/{hash}`, `/symbols/{id}`                                      | Images and attachments by their hash, safety symbols.                                            |
+| `/releases`, `/releases/{id}`, `/releases/{id}/changes`, `/changelog`  | Releases, what each changed, the changelog.                                                      |
+| `/releases/{id}/outputs`, `…/outputs/archive`                          | A release's files.                                                                               |
+| `/search`, `/chunks`, `/changes`                                       | Search, retrieval chunks, the change feed.                                                       |
+| `/terms`, `/terms/export`                                              | The terminology.                                                                                 |
+| `/d/…`, `/stable-addresses`                                            | Manuals' stable addresses and their QR codes.                                                    |
+
+{/* kit:techdoc */}
+
+A release's [iiRDS](/guide/releases/iirds) and [DITA](/guide/releases/dita) packages are at
+`/releases/{id}/iirds-packages` and `/releases/{id}/dita-packages`.
+
+{/* /kit:techdoc */}
 
 Read `GET /config` instead of assuming languages, module types or variants: they are configuration.
 

@@ -6,7 +6,6 @@ import {
   type Manifest,
   type ManifestEntry,
   type Module,
-  type ProjectConfig,
   type VariantValues,
   variantSlug,
   walk,
@@ -14,6 +13,7 @@ import {
   type BlockPlace,
   textIn,
 } from '@openfolia/content-model';
+import type { DitaProjectConfig as ProjectConfig } from '../mapping.js';
 import { MODULE_REF_CLASS } from '../conref.js';
 import { fixSections } from '../topic.js';
 import { ExportProfiling } from './profiling.js';

@@ -1,10 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import {
-  IMPORT_DOCUMENT_PATH,
-  parseConfig,
-  validateImport,
-} from '@openfolia/content-model';
+import { IMPORT_DOCUMENT_PATH, validateImport } from '@openfolia/content-model';
+import { parseConfig } from '@openfolia/project-config';
 import { parse as parseYaml } from 'yaml';
 import { bundleFiles, zipFiles } from './bundle.js';
 import { convertWikiPages } from './convert.js';

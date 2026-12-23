@@ -2,8 +2,10 @@
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs';
@@ -23,25 +25,63 @@ const root = join(import.meta.dirname, '..', '..');
 const never = () => {
   throw new Error('Nx was asked although the files decide it');
 };
+// The images of `scripts/images.json` (a starter has fewer): an expectation names only those.
+const present = (images: string[]) => images.filter((i) => IMAGES.includes(i));
+const imageList = JSON.parse(
+  readFileSync(join(root, 'scripts', 'images.json'), 'utf8'),
+).images as {
+  name: string;
+  path: string;
+  projects: string[];
+  files?: string;
+}[];
 
 describe('images-plan', () => {
-  it('names every image the compose files run, the backup image included, and the sandbox', () => {
-    expect(IMAGES).toEqual([
+  it('reads its images from scripts/images.json, each with its folder and its Nx projects', () => {
+    expect(IMAGES).toEqual(imageList.map((i) => i.name));
+    expect(new Set(IMAGES).size).toBe(IMAGES.length);
+    // The workspace's Nx projects: each folder of the workspace's groups, named in its
+    // project.json or its package.json's `nx`.
+    const projects = new Set(
+      ['packages', 'backend', 'frontend']
+        .flatMap((group) =>
+          readdirSync(join(root, group)).map((name) => join(root, group, name)),
+        )
+        .flatMap((dir) =>
+          ['project.json', 'package.json']
+            .filter((file) => existsSync(join(dir, file)))
+            .map((file) => {
+              const json = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+              return file === 'project.json' ? json.name : json.nx?.name;
+            }),
+        )
+        .filter((name): name is string => typeof name === 'string'),
+    );
+    for (const image of imageList) {
+      expect(existsSync(join(root, image.path)), image.path).toBe(true);
+      expect(image.projects.length).toBeGreaterThan(0);
+      for (const project of image.projects)
+        expect(projects.has(project), `${image.name}: ${project}`).toBe(true);
+      if (image.files !== undefined)
+        expect(() => new RegExp(image.files!)).not.toThrow();
+    }
+  });
+
+  it('names every image the compose files run, the backup image included', () => {
+    expect(IMAGES.slice(0, 5)).toEqual([
       'api',
       'backup',
       'editor',
       'embedder',
       'mcp',
-      'portal',
-      'sandbox',
-      'sandbox-launcher',
-      'demo-portal',
     ]);
+    // The demo's compose file only where the repository has the demo.
     const compose = [
       'compose.yaml',
       'compose.embedder.yaml',
       'compose.demo.yaml',
     ]
+      .filter((file) => existsSync(join(root, 'deploy', file)))
       .map((file) => readFileSync(join(root, 'deploy', file), 'utf8'))
       .join('\n');
     const used = new Set(
@@ -72,8 +112,14 @@ describe('images-plan', () => {
         affectedProjects,
       }),
     ).toEqual({
-      images: ['api', 'backup', 'sandbox', 'demo-portal'],
-      unaffected: ['editor', 'embedder', 'mcp', 'portal', 'sandbox-launcher'],
+      images: present(['api', 'backup', 'sandbox', 'demo-portal']),
+      unaffected: present([
+        'editor',
+        'embedder',
+        'mcp',
+        'portal',
+        'sandbox-launcher',
+      ]),
     });
     expect(affectedProjects).toHaveBeenCalledTimes(1);
   });
@@ -98,6 +144,7 @@ describe('images-plan', () => {
       'pnpm-workspace.yaml',
       '.github/workflows/images.yml',
       'scripts/images-plan.mjs',
+      'scripts/images.json',
     ]) {
       expect(
         planImages({ changedFiles: [file], affectedProjects: never }),
@@ -112,8 +159,8 @@ describe('images-plan', () => {
         affectedProjects: () => ['editor', 'ui'],
       }),
     ).toEqual({
-      images: ['editor', 'sandbox'],
-      unaffected: [
+      images: present(['editor', 'sandbox']),
+      unaffected: present([
         'api',
         'backup',
         'embedder',
@@ -121,7 +168,7 @@ describe('images-plan', () => {
         'portal',
         'sandbox-launcher',
         'demo-portal',
-      ],
+      ]),
     });
   });
 
@@ -137,33 +184,47 @@ describe('images-plan', () => {
           'portal',
         ],
       }).images,
-    ).toEqual([
-      'api',
-      'backup',
-      'editor',
-      'mcp',
-      'portal',
-      'sandbox',
-      'demo-portal',
-    ]);
+    ).toEqual(
+      present([
+        'api',
+        'backup',
+        'editor',
+        'mcp',
+        'portal',
+        'sandbox',
+        'demo-portal',
+      ]),
+    );
   });
 
+  // kit:techdoc
   it('rebuilds the portal images, and only them, for a portal-only change', () => {
     expect(
       planImages({
         changedFiles: ['frontend/portal/build/refresh.ts'],
         affectedProjects: () => ['portal'],
       }).images,
-    ).toEqual(['portal', 'demo-portal']);
+    ).toEqual(present(['portal', 'demo-portal']));
+  });
+  // /kit:techdoc
+
+  it('builds nothing for a file of no image', () => {
+    expect(
+      planImages({
+        changedFiles: ['scripts/board.mjs'],
+        affectedProjects: () => ['workflow'],
+      }).images,
+    ).toEqual([]);
   });
 
+  // kit:never
   it('rebuilds the sandbox and the demo portal, and only them, for the database and the demo it bakes', () => {
     expect(
       planImages({
         changedFiles: ['backend/sandbox/src/database.ts'],
         affectedProjects: () => ['sandbox', 'editor-e2e'],
       }).images,
-    ).toEqual(['sandbox', 'demo-portal']);
+    ).toEqual(present(['sandbox', 'demo-portal']));
     // scripts/demo/ is the workflow project's, which no image is built from: the files decide.
     expect(
       planImages({
@@ -171,8 +232,8 @@ describe('images-plan', () => {
         affectedProjects: () => ['workflow'],
       }),
     ).toEqual({
-      images: ['sandbox', 'demo-portal'],
-      unaffected: [
+      images: present(['sandbox', 'demo-portal']),
+      unaffected: present([
         'api',
         'backup',
         'editor',
@@ -180,14 +241,8 @@ describe('images-plan', () => {
         'mcp',
         'portal',
         'sandbox-launcher',
-      ],
+      ]),
     });
-    expect(
-      planImages({
-        changedFiles: ['scripts/board.mjs'],
-        affectedProjects: () => ['workflow'],
-      }).images,
-    ).toEqual([]);
   });
 
   it('rebuilds the launcher for its own changes alone', () => {
@@ -198,11 +253,12 @@ describe('images-plan', () => {
       }).images,
     ).toEqual(['sandbox-launcher']);
   });
+  // /kit:never
 
   it('builds nothing when no image project is affected', () => {
     expect(
       planImages({
-        changedFiles: ['docs/features.md'],
+        changedFiles: ['docs/agent-rules.md'],
         affectedProjects: () => [],
       }),
     ).toEqual({ images: [], unaffected: [...IMAGES] });
@@ -258,7 +314,8 @@ describe('images-plan', () => {
   });
   // The merge step's script run against a stub `docker` (#866): the registry may answer `not
   // found` just after the push; only that is retried, a bounded number of times.
-  describe('the merge step tagging an index', () => {
+  // Each case spawns bash and the stubs: on a loaded machine that passes the 5 s default.
+  describe('the merge step tagging an index', { timeout: 20_000 }, () => {
     const digest = `sha256:${'a'.repeat(64)}`;
     const both = JSON.stringify({
       digest,
@@ -307,8 +364,8 @@ echo '${manifest}'`,
           PATH: `${bin}:${process.env.PATH}`,
           REGISTRY: 'ghcr.io',
           OWNER: 'owner',
-          IMAGE_NAME: 'demo-portal',
-          TAGS: 'ghcr.io/owner/openfolia/demo-portal:abc',
+          IMAGE_NAME: 'editor',
+          TAGS: 'ghcr.io/owner/openfolia/editor:abc',
           LEGS: legs,
           GITHUB_SHA: 'abc',
           GITHUB_OUTPUT: join(dir, 'out'),

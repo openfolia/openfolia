@@ -251,10 +251,12 @@ else
       echo '%%SIGNATURE_SHA256_EDITOR%%  editor.sigstore.json' | shasum -a 256 -c - &&
       curl -fsSL -o backup.sigstore.json '%%RELEASE_URL%%/backup.sigstore.json' &&
       echo '%%SIGNATURE_SHA256_BACKUP%%  backup.sigstore.json' | shasum -a 256 -c - &&
-      curl -fsSL -o mcp.sigstore.json '%%RELEASE_URL%%/mcp.sigstore.json' &&
-      echo '%%SIGNATURE_SHA256_MCP%%  mcp.sigstore.json' | shasum -a 256 -c - &&
+      # kit:techdoc
       curl -fsSL -o portal.sigstore.json '%%RELEASE_URL%%/portal.sigstore.json' &&
-      echo '%%SIGNATURE_SHA256_PORTAL%%  portal.sigstore.json' | shasum -a 256 -c -
+      echo '%%SIGNATURE_SHA256_PORTAL%%  portal.sigstore.json' | shasum -a 256 -c - &&
+      # /kit:techdoc
+      curl -fsSL -o mcp.sigstore.json '%%RELEASE_URL%%/mcp.sigstore.json' &&
+      echo '%%SIGNATURE_SHA256_MCP%%  mcp.sigstore.json' | shasum -a 256 -c -
   ) || failed=1
   while read -r image digest; do
     [ "$failed" = 0 ] || break
@@ -280,7 +282,7 @@ fi
 
 Auf einem System ohne `shasum` verwende `sha256sum -c -` an seiner Stelle, wie in Schritt 3.
 
-**Prüfung:** Es gibt `<image>: signature verified` für `api`, `editor`, `backup`, `mcp` und `portal` aus,
+**Prüfung:** Es gibt `<image>: signature verified` für `api`, `editor`, `backup`, `portal` und `mcp` aus,
 dann `every signature verified`. Ein `NOT verified`, eine Prüfsumme, die nicht stimmt, oder eine
 Datei, die sich nicht laden lässt, heißt: Ein Image oder eine Datei ist nicht die, die der Workflow
 dieser Veröffentlichung signiert hat. Halte an, zeige der Person die Ausgabe und lade nichts. Es
@@ -461,7 +463,7 @@ MCP-Server durchsuchen und lesen, mit einem Dienstkonto, das nur lesen darf.
    cd ~/openfolia
    umask 077
    token=$(docker compose exec -T api node dist/database/service-token.main.js agent --role agent-reader --name mcp | grep -oE 'ccms_sat_[0-9a-f]{16}_[0-9a-f]{64}')
-   if [ ${#token} -eq 90 ]; then
+   if [ ${#token} -eq %%SERVICE_TOKEN_LENGTH%% ]; then
      printf '%s\n' "$token" > mcp-agent.token &&
        { echo "COMPOSE_PROFILES=mcp"; echo "OPENFOLIA_MCP_PORT=3200"; } >> .env &&
        echo "added the MCP settings"

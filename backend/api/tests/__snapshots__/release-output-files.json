@@ -1,0 +1,1174 @@
+{
+  "archive": {
+    "name": "north_4.2.zip",
+    "type": "application/zip",
+    "order": [
+      "operating/de/model-large.pdf",
+      "operating/en/model-large.pdf",
+      "operating/fr/model-large.pdf",
+      "operating/de/model-small.pdf",
+      "operating/en/model-small.pdf",
+      "operating/fr/model-small.pdf",
+      "service/de/model-large.pdf",
+      "service/en/model-large.pdf",
+      "service/fr/model-large.pdf"
+    ],
+    "entries": {
+      "operating/de/model-large.pdf": "= pdf operating model=large de -",
+      "operating/de/model-small.pdf": "= pdf operating model=small de -",
+      "operating/en/model-large.pdf": "= pdf operating model=large en -",
+      "operating/en/model-small.pdf": "= pdf operating model=small en -",
+      "operating/fr/model-large.pdf": "= pdf operating model=large fr -",
+      "operating/fr/model-small.pdf": "= pdf operating model=small fr -",
+      "service/de/model-large.pdf": "= pdf service model=large de -",
+      "service/en/model-large.pdf": "= pdf service model=large en -",
+      "service/fr/model-large.pdf": "= pdf service model=large fr -"
+    }
+  },
+  "offline-package - - de internal": {
+    "state": "done",
+    "name": "offline_internal_de_4.2.zip",
+    "type": "application/zip",
+    "order": [
+      "manuals/operating/model-small.html",
+      "manuals/operating/model-large.html",
+      "manuals/service/model-large.html",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+      "symbols/w001.svg",
+      "pdf/operating/de/model-large.pdf",
+      "pdf/operating/de/model-small.pdf",
+      "pdf/service/de/model-large.pdf",
+      "assets/theme.css",
+      "assets/theme-dark.css",
+      "assets/render-html.css",
+      "assets/site.css",
+      "assets/search.js",
+      "assets/fonts/Geist-Variable.woff2",
+      "assets/fonts/GeistMono-Variable.woff2",
+      "assets/fonts/LICENSE-Noto.txt",
+      "assets/fonts/LICENSE.txt",
+      "assets/fonts/NotoSansArabic-Variable.woff2",
+      "assets/fonts/NotoSansHebrew-Variable.woff2",
+      "index.html",
+      "manifest.json"
+    ],
+    "entries": {
+      "assets/fonts/Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+      "assets/fonts/GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4",
+      "assets/fonts/LICENSE-Noto.txt": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5",
+      "assets/fonts/LICENSE.txt": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137",
+      "assets/fonts/NotoSansArabic-Variable.woff2": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81",
+      "assets/fonts/NotoSansHebrew-Variable.woff2": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba",
+      "assets/render-html.css": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4",
+      "assets/search.js": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc",
+      "assets/site.css": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a",
+      "assets/theme-dark.css": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87",
+      "assets/theme.css": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267",
+      "index.html": "3c82243f0cc055c2b312d262225c5fd234976d99a912f2ec3008b7727bed9a1f",
+      "manifest.json": {
+        "format": "openfolia-offline-package",
+        "version": 1,
+        "release": {
+          "id": "<release>",
+          "tag": "release/north/4.2",
+          "commit": "<commit>",
+          "publishedAt": "<published-at>",
+          "withdrawn": false
+        },
+        "product": "north",
+        "productFacet": "region",
+        "revision": "4.2",
+        "lang": "de",
+        "audience": "internal",
+        "files": [
+          {
+            "path": "manuals/operating/model-small.html",
+            "size": 2480,
+            "sha256": "30bd7d07d15be894a41b31bdfe62c96aca2feea7947c4b1775dccab130d27144"
+          },
+          {
+            "path": "manuals/operating/model-large.html",
+            "size": 2480,
+            "sha256": "573fc7ce7f02d2a575234abe696382fdf72f45db67d3ff497a3304f52952540a"
+          },
+          {
+            "path": "manuals/service/model-large.html",
+            "size": 3002,
+            "sha256": "898338d2e1455d23cb56b95ca8f6de2bfc2f8a052c947bf440421b98150d61ae"
+          },
+          {
+            "path": "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+            "size": 1358,
+            "sha256": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57"
+          },
+          {
+            "path": "symbols/w001.svg",
+            "size": 270,
+            "sha256": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+          },
+          {
+            "path": "pdf/operating/de/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=large de -"
+          },
+          {
+            "path": "pdf/operating/de/model-small.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=small de -"
+          },
+          {
+            "path": "pdf/service/de/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf service model=large de -"
+          },
+          {
+            "path": "assets/theme.css",
+            "size": 6726,
+            "sha256": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267"
+          },
+          {
+            "path": "assets/theme-dark.css",
+            "size": 1517,
+            "sha256": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87"
+          },
+          {
+            "path": "assets/render-html.css",
+            "size": 18294,
+            "sha256": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4"
+          },
+          {
+            "path": "assets/site.css",
+            "size": 2644,
+            "sha256": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a"
+          },
+          {
+            "path": "assets/search.js",
+            "size": 1878,
+            "sha256": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc"
+          },
+          {
+            "path": "assets/fonts/Geist-Variable.woff2",
+            "size": 69488,
+            "sha256": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e"
+          },
+          {
+            "path": "assets/fonts/GeistMono-Variable.woff2",
+            "size": 71212,
+            "sha256": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4"
+          },
+          {
+            "path": "assets/fonts/LICENSE-Noto.txt",
+            "size": 4743,
+            "sha256": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5"
+          },
+          {
+            "path": "assets/fonts/LICENSE.txt",
+            "size": 4368,
+            "sha256": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137"
+          },
+          {
+            "path": "assets/fonts/NotoSansArabic-Variable.woff2",
+            "size": 92092,
+            "sha256": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81"
+          },
+          {
+            "path": "assets/fonts/NotoSansHebrew-Variable.woff2",
+            "size": 11508,
+            "sha256": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba"
+          },
+          {
+            "path": "index.html",
+            "size": 3253,
+            "sha256": "3c82243f0cc055c2b312d262225c5fd234976d99a912f2ec3008b7727bed9a1f"
+          }
+        ],
+        "leftOut": []
+      },
+      "manuals/operating/model-large.html": "573fc7ce7f02d2a575234abe696382fdf72f45db67d3ff497a3304f52952540a",
+      "manuals/operating/model-small.html": "30bd7d07d15be894a41b31bdfe62c96aca2feea7947c4b1775dccab130d27144",
+      "manuals/service/model-large.html": "898338d2e1455d23cb56b95ca8f6de2bfc2f8a052c947bf440421b98150d61ae",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57",
+      "pdf/operating/de/model-large.pdf": "= pdf operating model=large de -",
+      "pdf/operating/de/model-small.pdf": "= pdf operating model=small de -",
+      "pdf/service/de/model-large.pdf": "= pdf service model=large de -",
+      "symbols/w001.svg": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+    }
+  },
+  "offline-package - - de public": {
+    "state": "done",
+    "name": "offline_public_de_4.2.zip",
+    "type": "application/zip",
+    "order": [
+      "manuals/operating/model-small.html",
+      "manuals/operating/model-large.html",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+      "symbols/w001.svg",
+      "pdf/operating/de/model-large.pdf",
+      "pdf/operating/de/model-small.pdf",
+      "assets/theme.css",
+      "assets/theme-dark.css",
+      "assets/render-html.css",
+      "assets/site.css",
+      "assets/search.js",
+      "assets/fonts/Geist-Variable.woff2",
+      "assets/fonts/GeistMono-Variable.woff2",
+      "assets/fonts/LICENSE-Noto.txt",
+      "assets/fonts/LICENSE.txt",
+      "assets/fonts/NotoSansArabic-Variable.woff2",
+      "assets/fonts/NotoSansHebrew-Variable.woff2",
+      "index.html",
+      "manifest.json"
+    ],
+    "entries": {
+      "assets/fonts/Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+      "assets/fonts/GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4",
+      "assets/fonts/LICENSE-Noto.txt": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5",
+      "assets/fonts/LICENSE.txt": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137",
+      "assets/fonts/NotoSansArabic-Variable.woff2": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81",
+      "assets/fonts/NotoSansHebrew-Variable.woff2": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba",
+      "assets/render-html.css": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4",
+      "assets/search.js": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc",
+      "assets/site.css": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a",
+      "assets/theme-dark.css": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87",
+      "assets/theme.css": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267",
+      "index.html": "dcf9f2dcda80a39b17ba6518ce025c5e0652b5766428258aa12fcab99c121552",
+      "manifest.json": {
+        "format": "openfolia-offline-package",
+        "version": 1,
+        "release": {
+          "id": "<release>",
+          "tag": "release/north/4.2",
+          "commit": "<commit>",
+          "publishedAt": "<published-at>",
+          "withdrawn": false
+        },
+        "product": "north",
+        "productFacet": "region",
+        "revision": "4.2",
+        "lang": "de",
+        "audience": "public",
+        "files": [
+          {
+            "path": "manuals/operating/model-small.html",
+            "size": 2480,
+            "sha256": "30bd7d07d15be894a41b31bdfe62c96aca2feea7947c4b1775dccab130d27144"
+          },
+          {
+            "path": "manuals/operating/model-large.html",
+            "size": 2480,
+            "sha256": "573fc7ce7f02d2a575234abe696382fdf72f45db67d3ff497a3304f52952540a"
+          },
+          {
+            "path": "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+            "size": 1358,
+            "sha256": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57"
+          },
+          {
+            "path": "symbols/w001.svg",
+            "size": 270,
+            "sha256": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+          },
+          {
+            "path": "pdf/operating/de/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=large de -"
+          },
+          {
+            "path": "pdf/operating/de/model-small.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=small de -"
+          },
+          {
+            "path": "assets/theme.css",
+            "size": 6726,
+            "sha256": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267"
+          },
+          {
+            "path": "assets/theme-dark.css",
+            "size": 1517,
+            "sha256": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87"
+          },
+          {
+            "path": "assets/render-html.css",
+            "size": 18294,
+            "sha256": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4"
+          },
+          {
+            "path": "assets/site.css",
+            "size": 2644,
+            "sha256": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a"
+          },
+          {
+            "path": "assets/search.js",
+            "size": 1878,
+            "sha256": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc"
+          },
+          {
+            "path": "assets/fonts/Geist-Variable.woff2",
+            "size": 69488,
+            "sha256": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e"
+          },
+          {
+            "path": "assets/fonts/GeistMono-Variable.woff2",
+            "size": 71212,
+            "sha256": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4"
+          },
+          {
+            "path": "assets/fonts/LICENSE-Noto.txt",
+            "size": 4743,
+            "sha256": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5"
+          },
+          {
+            "path": "assets/fonts/LICENSE.txt",
+            "size": 4368,
+            "sha256": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137"
+          },
+          {
+            "path": "assets/fonts/NotoSansArabic-Variable.woff2",
+            "size": 92092,
+            "sha256": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81"
+          },
+          {
+            "path": "assets/fonts/NotoSansHebrew-Variable.woff2",
+            "size": 11508,
+            "sha256": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba"
+          },
+          {
+            "path": "index.html",
+            "size": 2660,
+            "sha256": "dcf9f2dcda80a39b17ba6518ce025c5e0652b5766428258aa12fcab99c121552"
+          }
+        ],
+        "leftOut": []
+      },
+      "manuals/operating/model-large.html": "573fc7ce7f02d2a575234abe696382fdf72f45db67d3ff497a3304f52952540a",
+      "manuals/operating/model-small.html": "30bd7d07d15be894a41b31bdfe62c96aca2feea7947c4b1775dccab130d27144",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57",
+      "pdf/operating/de/model-large.pdf": "= pdf operating model=large de -",
+      "pdf/operating/de/model-small.pdf": "= pdf operating model=small de -",
+      "symbols/w001.svg": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+    }
+  },
+  "offline-package - - en internal": {
+    "state": "done",
+    "name": "offline_internal_en_4.2.zip",
+    "type": "application/zip",
+    "order": [
+      "manuals/operating/model-small.html",
+      "manuals/operating/model-large.html",
+      "manuals/service/model-large.html",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+      "symbols/w001.svg",
+      "pdf/operating/en/model-large.pdf",
+      "pdf/operating/en/model-small.pdf",
+      "pdf/service/en/model-large.pdf",
+      "assets/theme.css",
+      "assets/theme-dark.css",
+      "assets/render-html.css",
+      "assets/site.css",
+      "assets/search.js",
+      "assets/fonts/Geist-Variable.woff2",
+      "assets/fonts/GeistMono-Variable.woff2",
+      "assets/fonts/LICENSE-Noto.txt",
+      "assets/fonts/LICENSE.txt",
+      "assets/fonts/NotoSansArabic-Variable.woff2",
+      "assets/fonts/NotoSansHebrew-Variable.woff2",
+      "index.html",
+      "manifest.json"
+    ],
+    "entries": {
+      "assets/fonts/Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+      "assets/fonts/GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4",
+      "assets/fonts/LICENSE-Noto.txt": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5",
+      "assets/fonts/LICENSE.txt": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137",
+      "assets/fonts/NotoSansArabic-Variable.woff2": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81",
+      "assets/fonts/NotoSansHebrew-Variable.woff2": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba",
+      "assets/render-html.css": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4",
+      "assets/search.js": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc",
+      "assets/site.css": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a",
+      "assets/theme-dark.css": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87",
+      "assets/theme.css": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267",
+      "index.html": "e0f5b162944059adabc5e3d0029bce0837abd2a5c20c068d42559027b3f600e5",
+      "manifest.json": {
+        "format": "openfolia-offline-package",
+        "version": 1,
+        "release": {
+          "id": "<release>",
+          "tag": "release/north/4.2",
+          "commit": "<commit>",
+          "publishedAt": "<published-at>",
+          "withdrawn": false
+        },
+        "product": "north",
+        "productFacet": "region",
+        "revision": "4.2",
+        "lang": "en",
+        "audience": "internal",
+        "files": [
+          {
+            "path": "manuals/operating/model-small.html",
+            "size": 2484,
+            "sha256": "40b32b7fc210015d7266c730bca135b66ea23b8c918e0df3181464bf2c29f2be"
+          },
+          {
+            "path": "manuals/operating/model-large.html",
+            "size": 2484,
+            "sha256": "ff5014c2eeeb73fe58fb8bfe1e997508df1dcf800ee42de6d6bddccfe58a9641"
+          },
+          {
+            "path": "manuals/service/model-large.html",
+            "size": 2953,
+            "sha256": "c73520b270cebf3e2849fd1be17df647828b9c49ed735d57464d533e74dbdccd"
+          },
+          {
+            "path": "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+            "size": 1358,
+            "sha256": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57"
+          },
+          {
+            "path": "symbols/w001.svg",
+            "size": 270,
+            "sha256": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+          },
+          {
+            "path": "pdf/operating/en/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=large en -"
+          },
+          {
+            "path": "pdf/operating/en/model-small.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=small en -"
+          },
+          {
+            "path": "pdf/service/en/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf service model=large en -"
+          },
+          {
+            "path": "assets/theme.css",
+            "size": 6726,
+            "sha256": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267"
+          },
+          {
+            "path": "assets/theme-dark.css",
+            "size": 1517,
+            "sha256": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87"
+          },
+          {
+            "path": "assets/render-html.css",
+            "size": 18294,
+            "sha256": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4"
+          },
+          {
+            "path": "assets/site.css",
+            "size": 2644,
+            "sha256": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a"
+          },
+          {
+            "path": "assets/search.js",
+            "size": 1878,
+            "sha256": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc"
+          },
+          {
+            "path": "assets/fonts/Geist-Variable.woff2",
+            "size": 69488,
+            "sha256": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e"
+          },
+          {
+            "path": "assets/fonts/GeistMono-Variable.woff2",
+            "size": 71212,
+            "sha256": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4"
+          },
+          {
+            "path": "assets/fonts/LICENSE-Noto.txt",
+            "size": 4743,
+            "sha256": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5"
+          },
+          {
+            "path": "assets/fonts/LICENSE.txt",
+            "size": 4368,
+            "sha256": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137"
+          },
+          {
+            "path": "assets/fonts/NotoSansArabic-Variable.woff2",
+            "size": 92092,
+            "sha256": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81"
+          },
+          {
+            "path": "assets/fonts/NotoSansHebrew-Variable.woff2",
+            "size": 11508,
+            "sha256": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba"
+          },
+          {
+            "path": "index.html",
+            "size": 3246,
+            "sha256": "e0f5b162944059adabc5e3d0029bce0837abd2a5c20c068d42559027b3f600e5"
+          }
+        ],
+        "leftOut": []
+      },
+      "manuals/operating/model-large.html": "ff5014c2eeeb73fe58fb8bfe1e997508df1dcf800ee42de6d6bddccfe58a9641",
+      "manuals/operating/model-small.html": "40b32b7fc210015d7266c730bca135b66ea23b8c918e0df3181464bf2c29f2be",
+      "manuals/service/model-large.html": "c73520b270cebf3e2849fd1be17df647828b9c49ed735d57464d533e74dbdccd",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57",
+      "pdf/operating/en/model-large.pdf": "= pdf operating model=large en -",
+      "pdf/operating/en/model-small.pdf": "= pdf operating model=small en -",
+      "pdf/service/en/model-large.pdf": "= pdf service model=large en -",
+      "symbols/w001.svg": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+    }
+  },
+  "offline-package - - en public": {
+    "state": "done",
+    "name": "offline_public_en_4.2.zip",
+    "type": "application/zip",
+    "order": [
+      "manuals/operating/model-small.html",
+      "manuals/operating/model-large.html",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+      "symbols/w001.svg",
+      "pdf/operating/en/model-large.pdf",
+      "pdf/operating/en/model-small.pdf",
+      "assets/theme.css",
+      "assets/theme-dark.css",
+      "assets/render-html.css",
+      "assets/site.css",
+      "assets/search.js",
+      "assets/fonts/Geist-Variable.woff2",
+      "assets/fonts/GeistMono-Variable.woff2",
+      "assets/fonts/LICENSE-Noto.txt",
+      "assets/fonts/LICENSE.txt",
+      "assets/fonts/NotoSansArabic-Variable.woff2",
+      "assets/fonts/NotoSansHebrew-Variable.woff2",
+      "index.html",
+      "manifest.json"
+    ],
+    "entries": {
+      "assets/fonts/Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+      "assets/fonts/GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4",
+      "assets/fonts/LICENSE-Noto.txt": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5",
+      "assets/fonts/LICENSE.txt": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137",
+      "assets/fonts/NotoSansArabic-Variable.woff2": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81",
+      "assets/fonts/NotoSansHebrew-Variable.woff2": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba",
+      "assets/render-html.css": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4",
+      "assets/search.js": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc",
+      "assets/site.css": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a",
+      "assets/theme-dark.css": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87",
+      "assets/theme.css": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267",
+      "index.html": "3b846a66b5bbe73c0ef97e2394998c1f119e45b5419d291a435d76bb70d21860",
+      "manifest.json": {
+        "format": "openfolia-offline-package",
+        "version": 1,
+        "release": {
+          "id": "<release>",
+          "tag": "release/north/4.2",
+          "commit": "<commit>",
+          "publishedAt": "<published-at>",
+          "withdrawn": false
+        },
+        "product": "north",
+        "productFacet": "region",
+        "revision": "4.2",
+        "lang": "en",
+        "audience": "public",
+        "files": [
+          {
+            "path": "manuals/operating/model-small.html",
+            "size": 2484,
+            "sha256": "40b32b7fc210015d7266c730bca135b66ea23b8c918e0df3181464bf2c29f2be"
+          },
+          {
+            "path": "manuals/operating/model-large.html",
+            "size": 2484,
+            "sha256": "ff5014c2eeeb73fe58fb8bfe1e997508df1dcf800ee42de6d6bddccfe58a9641"
+          },
+          {
+            "path": "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+            "size": 1358,
+            "sha256": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57"
+          },
+          {
+            "path": "symbols/w001.svg",
+            "size": 270,
+            "sha256": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+          },
+          {
+            "path": "pdf/operating/en/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=large en -"
+          },
+          {
+            "path": "pdf/operating/en/model-small.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=small en -"
+          },
+          {
+            "path": "assets/theme.css",
+            "size": 6726,
+            "sha256": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267"
+          },
+          {
+            "path": "assets/theme-dark.css",
+            "size": 1517,
+            "sha256": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87"
+          },
+          {
+            "path": "assets/render-html.css",
+            "size": 18294,
+            "sha256": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4"
+          },
+          {
+            "path": "assets/site.css",
+            "size": 2644,
+            "sha256": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a"
+          },
+          {
+            "path": "assets/search.js",
+            "size": 1878,
+            "sha256": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc"
+          },
+          {
+            "path": "assets/fonts/Geist-Variable.woff2",
+            "size": 69488,
+            "sha256": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e"
+          },
+          {
+            "path": "assets/fonts/GeistMono-Variable.woff2",
+            "size": 71212,
+            "sha256": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4"
+          },
+          {
+            "path": "assets/fonts/LICENSE-Noto.txt",
+            "size": 4743,
+            "sha256": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5"
+          },
+          {
+            "path": "assets/fonts/LICENSE.txt",
+            "size": 4368,
+            "sha256": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137"
+          },
+          {
+            "path": "assets/fonts/NotoSansArabic-Variable.woff2",
+            "size": 92092,
+            "sha256": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81"
+          },
+          {
+            "path": "assets/fonts/NotoSansHebrew-Variable.woff2",
+            "size": 11508,
+            "sha256": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba"
+          },
+          {
+            "path": "index.html",
+            "size": 2650,
+            "sha256": "3b846a66b5bbe73c0ef97e2394998c1f119e45b5419d291a435d76bb70d21860"
+          }
+        ],
+        "leftOut": []
+      },
+      "manuals/operating/model-large.html": "ff5014c2eeeb73fe58fb8bfe1e997508df1dcf800ee42de6d6bddccfe58a9641",
+      "manuals/operating/model-small.html": "40b32b7fc210015d7266c730bca135b66ea23b8c918e0df3181464bf2c29f2be",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57",
+      "pdf/operating/en/model-large.pdf": "= pdf operating model=large en -",
+      "pdf/operating/en/model-small.pdf": "= pdf operating model=small en -",
+      "symbols/w001.svg": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+    }
+  },
+  "offline-package - - fr internal": {
+    "state": "done",
+    "name": "offline_internal_fr_4.2.zip",
+    "type": "application/zip",
+    "order": [
+      "manuals/operating/model-small.html",
+      "manuals/operating/model-large.html",
+      "manuals/service/model-large.html",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+      "symbols/w001.svg",
+      "pdf/operating/fr/model-large.pdf",
+      "pdf/operating/fr/model-small.pdf",
+      "pdf/service/fr/model-large.pdf",
+      "assets/theme.css",
+      "assets/theme-dark.css",
+      "assets/render-html.css",
+      "assets/site.css",
+      "assets/search.js",
+      "assets/fonts/Geist-Variable.woff2",
+      "assets/fonts/GeistMono-Variable.woff2",
+      "assets/fonts/LICENSE-Noto.txt",
+      "assets/fonts/LICENSE.txt",
+      "assets/fonts/NotoSansArabic-Variable.woff2",
+      "assets/fonts/NotoSansHebrew-Variable.woff2",
+      "index.html",
+      "manifest.json"
+    ],
+    "entries": {
+      "assets/fonts/Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+      "assets/fonts/GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4",
+      "assets/fonts/LICENSE-Noto.txt": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5",
+      "assets/fonts/LICENSE.txt": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137",
+      "assets/fonts/NotoSansArabic-Variable.woff2": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81",
+      "assets/fonts/NotoSansHebrew-Variable.woff2": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba",
+      "assets/render-html.css": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4",
+      "assets/search.js": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc",
+      "assets/site.css": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a",
+      "assets/theme-dark.css": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87",
+      "assets/theme.css": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267",
+      "index.html": "40ce1afb6bc3fbd574ed386abb6e9c092fe09433fa9bed27568cc53a0800bad0",
+      "manifest.json": {
+        "format": "openfolia-offline-package",
+        "version": 1,
+        "release": {
+          "id": "<release>",
+          "tag": "release/north/4.2",
+          "commit": "<commit>",
+          "publishedAt": "<published-at>",
+          "withdrawn": false
+        },
+        "product": "north",
+        "productFacet": "region",
+        "revision": "4.2",
+        "lang": "fr",
+        "audience": "internal",
+        "files": [
+          {
+            "path": "manuals/operating/model-small.html",
+            "size": 2586,
+            "sha256": "8489870bf0123eb3d59ddefec4f2157fe52addf5226cc0f978abd42f437e1f9e"
+          },
+          {
+            "path": "manuals/operating/model-large.html",
+            "size": 2586,
+            "sha256": "2d0fc1d555618cc172b675459bbb6fab05005244619b9c37da37ccfdd29e98db"
+          },
+          {
+            "path": "manuals/service/model-large.html",
+            "size": 3108,
+            "sha256": "2293b5d4b1f1fbb8b662799de05b5d313f796caa47a95059c0c88508a8732352"
+          },
+          {
+            "path": "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+            "size": 1358,
+            "sha256": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57"
+          },
+          {
+            "path": "symbols/w001.svg",
+            "size": 270,
+            "sha256": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+          },
+          {
+            "path": "pdf/operating/fr/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=large fr -"
+          },
+          {
+            "path": "pdf/operating/fr/model-small.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=small fr -"
+          },
+          {
+            "path": "pdf/service/fr/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf service model=large fr -"
+          },
+          {
+            "path": "assets/theme.css",
+            "size": 6726,
+            "sha256": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267"
+          },
+          {
+            "path": "assets/theme-dark.css",
+            "size": 1517,
+            "sha256": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87"
+          },
+          {
+            "path": "assets/render-html.css",
+            "size": 18294,
+            "sha256": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4"
+          },
+          {
+            "path": "assets/site.css",
+            "size": 2644,
+            "sha256": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a"
+          },
+          {
+            "path": "assets/search.js",
+            "size": 1878,
+            "sha256": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc"
+          },
+          {
+            "path": "assets/fonts/Geist-Variable.woff2",
+            "size": 69488,
+            "sha256": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e"
+          },
+          {
+            "path": "assets/fonts/GeistMono-Variable.woff2",
+            "size": 71212,
+            "sha256": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4"
+          },
+          {
+            "path": "assets/fonts/LICENSE-Noto.txt",
+            "size": 4743,
+            "sha256": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5"
+          },
+          {
+            "path": "assets/fonts/LICENSE.txt",
+            "size": 4368,
+            "sha256": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137"
+          },
+          {
+            "path": "assets/fonts/NotoSansArabic-Variable.woff2",
+            "size": 92092,
+            "sha256": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81"
+          },
+          {
+            "path": "assets/fonts/NotoSansHebrew-Variable.woff2",
+            "size": 11508,
+            "sha256": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba"
+          },
+          {
+            "path": "index.html",
+            "size": 3257,
+            "sha256": "40ce1afb6bc3fbd574ed386abb6e9c092fe09433fa9bed27568cc53a0800bad0"
+          }
+        ],
+        "leftOut": []
+      },
+      "manuals/operating/model-large.html": "2d0fc1d555618cc172b675459bbb6fab05005244619b9c37da37ccfdd29e98db",
+      "manuals/operating/model-small.html": "8489870bf0123eb3d59ddefec4f2157fe52addf5226cc0f978abd42f437e1f9e",
+      "manuals/service/model-large.html": "2293b5d4b1f1fbb8b662799de05b5d313f796caa47a95059c0c88508a8732352",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57",
+      "pdf/operating/fr/model-large.pdf": "= pdf operating model=large fr -",
+      "pdf/operating/fr/model-small.pdf": "= pdf operating model=small fr -",
+      "pdf/service/fr/model-large.pdf": "= pdf service model=large fr -",
+      "symbols/w001.svg": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+    }
+  },
+  "offline-package - - fr public": {
+    "state": "done",
+    "name": "offline_public_fr_4.2.zip",
+    "type": "application/zip",
+    "order": [
+      "manuals/operating/model-small.html",
+      "manuals/operating/model-large.html",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+      "symbols/w001.svg",
+      "pdf/operating/fr/model-large.pdf",
+      "pdf/operating/fr/model-small.pdf",
+      "assets/theme.css",
+      "assets/theme-dark.css",
+      "assets/render-html.css",
+      "assets/site.css",
+      "assets/search.js",
+      "assets/fonts/Geist-Variable.woff2",
+      "assets/fonts/GeistMono-Variable.woff2",
+      "assets/fonts/LICENSE-Noto.txt",
+      "assets/fonts/LICENSE.txt",
+      "assets/fonts/NotoSansArabic-Variable.woff2",
+      "assets/fonts/NotoSansHebrew-Variable.woff2",
+      "index.html",
+      "manifest.json"
+    ],
+    "entries": {
+      "assets/fonts/Geist-Variable.woff2": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e",
+      "assets/fonts/GeistMono-Variable.woff2": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4",
+      "assets/fonts/LICENSE-Noto.txt": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5",
+      "assets/fonts/LICENSE.txt": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137",
+      "assets/fonts/NotoSansArabic-Variable.woff2": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81",
+      "assets/fonts/NotoSansHebrew-Variable.woff2": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba",
+      "assets/render-html.css": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4",
+      "assets/search.js": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc",
+      "assets/site.css": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a",
+      "assets/theme-dark.css": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87",
+      "assets/theme.css": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267",
+      "index.html": "a5779f75605620de20fe948df2559755e2928271f6da0488ad2ca1c64f8710e7",
+      "manifest.json": {
+        "format": "openfolia-offline-package",
+        "version": 1,
+        "release": {
+          "id": "<release>",
+          "tag": "release/north/4.2",
+          "commit": "<commit>",
+          "publishedAt": "<published-at>",
+          "withdrawn": false
+        },
+        "product": "north",
+        "productFacet": "region",
+        "revision": "4.2",
+        "lang": "fr",
+        "audience": "public",
+        "files": [
+          {
+            "path": "manuals/operating/model-small.html",
+            "size": 2586,
+            "sha256": "8489870bf0123eb3d59ddefec4f2157fe52addf5226cc0f978abd42f437e1f9e"
+          },
+          {
+            "path": "manuals/operating/model-large.html",
+            "size": 2586,
+            "sha256": "2d0fc1d555618cc172b675459bbb6fab05005244619b9c37da37ccfdd29e98db"
+          },
+          {
+            "path": "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png",
+            "size": 1358,
+            "sha256": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57"
+          },
+          {
+            "path": "symbols/w001.svg",
+            "size": 270,
+            "sha256": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+          },
+          {
+            "path": "pdf/operating/fr/model-large.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=large fr -"
+          },
+          {
+            "path": "pdf/operating/fr/model-small.pdf",
+            "size": null,
+            "sha256": "= pdf operating model=small fr -"
+          },
+          {
+            "path": "assets/theme.css",
+            "size": 6726,
+            "sha256": "9cb89768bd38a0af58083c3bb79951cbe2808bf68fa58a1a59881a569009d267"
+          },
+          {
+            "path": "assets/theme-dark.css",
+            "size": 1517,
+            "sha256": "7e85b093b9c7b1b3d995351d9e83bbe2ab662b8ac9c85a428a6259635a8aac87"
+          },
+          {
+            "path": "assets/render-html.css",
+            "size": 18294,
+            "sha256": "76ed70aff94683de6afcf617507befa2e38d1c2f1166c50c8afd0d58b7483db4"
+          },
+          {
+            "path": "assets/site.css",
+            "size": 2644,
+            "sha256": "a759b56febc49dc8e6cdd9a96347960df10592fb4211f89b5afd814740ebb05a"
+          },
+          {
+            "path": "assets/search.js",
+            "size": 1878,
+            "sha256": "9f9d58e4ec1651b5549bd13a0c09bd1bc440fa17ac061b34733af3f92bfa7ecc"
+          },
+          {
+            "path": "assets/fonts/Geist-Variable.woff2",
+            "size": 69488,
+            "sha256": "3626eba547294501c8a4d662c7d9ea3b49734409a4c5a1ccf12fa86429b1687e"
+          },
+          {
+            "path": "assets/fonts/GeistMono-Variable.woff2",
+            "size": 71212,
+            "sha256": "5d93ee62680bbec1abc5405c2658311f9396f6f9a821ef8551ec463887e600d4"
+          },
+          {
+            "path": "assets/fonts/LICENSE-Noto.txt",
+            "size": 4743,
+            "sha256": "bc6e398a5d6b7904e84abaf12b0cf6bb74f9a9c0c0dd5e32c7fc0b2d7913ccf5"
+          },
+          {
+            "path": "assets/fonts/LICENSE.txt",
+            "size": 4368,
+            "sha256": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137"
+          },
+          {
+            "path": "assets/fonts/NotoSansArabic-Variable.woff2",
+            "size": 92092,
+            "sha256": "a6e09abcfeb341b971cdc4b1d83815de905bd8bd855128a0c967838be9a04a81"
+          },
+          {
+            "path": "assets/fonts/NotoSansHebrew-Variable.woff2",
+            "size": 11508,
+            "sha256": "5889332a89126d1043a8bb3cd86b1d03e894cd856cc4d481852d4dbd43c61aba"
+          },
+          {
+            "path": "index.html",
+            "size": 2661,
+            "sha256": "a5779f75605620de20fe948df2559755e2928271f6da0488ad2ca1c64f8710e7"
+          }
+        ],
+        "leftOut": []
+      },
+      "manuals/operating/model-large.html": "2d0fc1d555618cc172b675459bbb6fab05005244619b9c37da37ccfdd29e98db",
+      "manuals/operating/model-small.html": "8489870bf0123eb3d59ddefec4f2157fe52addf5226cc0f978abd42f437e1f9e",
+      "media/c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57.png": "c991b5a30f5bff4af8bf4bb16238eee51acca1b533313fa00f05168deac80f57",
+      "pdf/operating/fr/model-large.pdf": "= pdf operating model=large fr -",
+      "pdf/operating/fr/model-small.pdf": "= pdf operating model=small fr -",
+      "symbols/w001.svg": "6a73e80b21caad7981e67abbb348edb9d5f6895d9dd2dbbaa806e0ac5fb5840e"
+    }
+  },
+  "pdf operating model=large de -": {
+    "state": "done",
+    "name": "operating_model-large_de_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 3,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Operating manual Large Deutsch",
+        "Operating manual Large Inhalt 1 Laden . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 Deutsch 2",
+        "Operating manual Large 1 Laden Das Model A lädt sich selbst. VORSICHT Hot surface Let it cool down. Deutsch 3"
+      ]
+    }
+  },
+  "pdf operating model=large en -": {
+    "state": "done",
+    "name": "operating_model-large_en_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 3,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Operating manual Large English",
+        "Operating manual Large Contents 1 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 English 2",
+        "Operating manual Large 1 Charging The Model A charges automatically. CAUTION Hot surface Let it cool down. English 3"
+      ]
+    }
+  },
+  "pdf operating model=large fr -": {
+    "state": "done",
+    "name": "operating_model-large_fr_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 3,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Operating manual Large Français",
+        "Operating manual Large Table des matières 1 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 Français 2",
+        "Operating manual Large 1 Charging The Model A charges automatically. ATTENTION Hot surface Let it cool down. Français 3"
+      ]
+    }
+  },
+  "pdf operating model=small de -": {
+    "state": "done",
+    "name": "operating_model-small_de_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 3,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Operating manual Small Deutsch",
+        "Operating manual Small Inhalt 1 Laden . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 Deutsch 2",
+        "Operating manual Small 1 Laden Das Model B lädt sich selbst. VORSICHT Hot surface Let it cool down. Deutsch 3"
+      ]
+    }
+  },
+  "pdf operating model=small en -": {
+    "state": "done",
+    "name": "operating_model-small_en_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 3,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Operating manual Small English",
+        "Operating manual Small Contents 1 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 English 2",
+        "Operating manual Small 1 Charging The Model B charges automatically. CAUTION Hot surface Let it cool down. English 3"
+      ]
+    }
+  },
+  "pdf operating model=small fr -": {
+    "state": "done",
+    "name": "operating_model-small_fr_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 3,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Operating manual Small Français",
+        "Operating manual Small Table des matières 1 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 Français 2",
+        "Operating manual Small 1 Charging The Model B charges automatically. ATTENTION Hot surface Let it cool down. Français 3"
+      ]
+    }
+  },
+  "pdf service model=large de -": {
+    "state": "done",
+    "name": "service_model-large_de_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 4,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Service manual Large Deutsch",
+        "Service manual Large Inhalt 1 Internals . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 2 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 2.1 Laden . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 Deutsch 2",
+        "Service manual Large 1 Internals Internal only. Deutsch 3",
+        "Service manual Large 2 Charging 2.1 Laden Das Model A lädt sich selbst. VORSICHT Hot surface Let it cool down. Deutsch 4"
+      ]
+    }
+  },
+  "pdf service model=large en -": {
+    "state": "done",
+    "name": "service_model-large_en_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 4,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Service manual Large English",
+        "Service manual Large Contents 1 Internals . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 2 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 2.1 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 English 2",
+        "Service manual Large 1 Internals Internal only. English 3",
+        "Service manual Large 2 Charging 2.1 Charging The Model A charges automatically. CAUTION Hot surface Let it cool down. English 4"
+      ]
+    }
+  },
+  "pdf service model=large fr -": {
+    "state": "done",
+    "name": "service_model-large_fr_4.2.pdf",
+    "type": "application/pdf",
+    "pdf": {
+      "pages": 4,
+      "fonts": [
+        "Geist-Bold",
+        "Geist-Medium",
+        "Geist-Regular",
+        "Geist-SemiBold"
+      ],
+      "text": [
+        "Service manual Large Français",
+        "Service manual Large Table des matières 1 Internals . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3 2 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 2.1 Charging . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4 Français 2",
+        "Service manual Large 1 Internals Internal only. Français 3",
+        "Service manual Large 2 Charging 2.1 Charging The Model A charges automatically. ATTENTION Hot surface Let it cool down. Français 4"
+      ]
+    }
+  }
+}

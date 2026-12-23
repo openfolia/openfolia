@@ -1,5 +1,6 @@
 import { registerSettings } from './config/settings-registry.js';
 import { IMPORT_SETTINGS } from './imports/imports.settings.js';
+import { PACKAGE_SEND_SETTINGS } from './package-sends/package-sends.settings.js';
 import { STYLE_REVIEW_SETTINGS } from './style-review/style-review.settings.js';
 
 /**
@@ -16,4 +17,5 @@ import { STYLE_REVIEW_SETTINGS } from './style-review/style-review.settings.js';
 export const REGISTERED_SETTINGS = registerSettings([
   IMPORT_SETTINGS,
   STYLE_REVIEW_SETTINGS,
+  PACKAGE_SEND_SETTINGS,
 ]);

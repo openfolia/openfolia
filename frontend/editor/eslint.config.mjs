@@ -70,6 +70,13 @@ export default [
               message:
                 "Import from '@openfolia/content-model/core'. Only a file that validates with a schema at run time imports the full entry.",
             },
+            {
+              // The configuration's schema with every component's section: zod, and the sections.
+              name: '@openfolia/project-config',
+              allowTypeImports: true,
+              message:
+                'Only a file that validates the configuration with its schema at run time imports it.',
+            },
           ],
         },
       ],

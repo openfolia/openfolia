@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import { Block } from './blocks.js';
 import { Condition } from './condition.js';
-import {
-  ProjectConfig,
-  StrictProjectConfig,
-  VariantAttribute,
-} from './config.js';
+import { VariantAttribute } from './config.js';
 import { Deprecation } from './deprecation.js';
 import { ImportedManifest } from './import/format.js';
 import { Inline, Mark } from './inline.js';
@@ -28,8 +24,8 @@ const names: [z.ZodType, string][] = [
   [Manifest, 'Manifest'],
   [ManifestEntry, 'ManifestEntry'],
   [ImportedManifest, 'ImportedManifest'],
-  [ProjectConfig, 'ProjectConfig'],
-  [StrictProjectConfig, 'StrictProjectConfig'],
+  // `ProjectConfig` and `StrictProjectConfig` are named where they are composed, with every
+  // component's section (`@openfolia/project-config`).
   [VariantAttribute, 'VariantAttribute'],
 ];
 for (const [schema, id] of names) {

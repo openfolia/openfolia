@@ -126,8 +126,19 @@ export const DEFAULT_TEMPLATE = String.raw`// Default template for @openfolia/re
 
   // Tables and figures: borders and header tint as in the preview, captions muted with a semibold label.
   set table(stroke: 0.6pt + theme.border, inset: (x: 0.6em, y: 0.45em), align: start + top)
-  show table.cell: set par(spacing: 0.6em)
+  show table.cell: set par(spacing: 0.6em, justify: false)
+  // A narrow column breaks a long word at its syllables instead of running into the next.
+  show table.cell: set text(hyphenate: true)
   set figure(gap: 0.6em)
+  // A captioned table (a figure) laid out here, as the figure's own layout would, except that it
+  // breaks across pages, its header repeated (a figure is kept whole on one by default, so a
+  // long table left a page empty before it or ran past the foot of the page), and the caption
+  // stays with the first rows.
+  show figure.where(kind: table): set block(breakable: true)
+  show figure.where(kind: table): it => block(width: 100%, breakable: true, above: 1.3em, below: 1.3em, {
+    block(sticky: true, above: 0pt, below: 0.6em, it.caption)
+    it.body
+  })
   show figure: set block(above: 1.3em, below: 1.3em)
   show figure: set align(start)
   show figure.where(kind: table): set figure.caption(position: top)
@@ -229,11 +240,30 @@ export const DEFAULT_TEMPLATE = String.raw`// Default template for @openfolia/re
   ]
 }
 
-#let admonition(kind: "note", body) = {
+// The notes' icons, as the editor shows them (Lucide: info, lightbulb, circle-alert), drawn in
+// the kind's colour. Decoration (the label beside it is the text), so an artifact.
+#let note-icons = (
+  note: "<circle cx='12' cy='12' r='10'/><path d='M12 16v-4'/><path d='M12 8h.01'/>",
+  tip: "<path d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/><path d='M9 18h6'/><path d='M10 22h4'/>",
+  important: "<circle cx='12' cy='12' r='10'/><path d='M12 8v4'/><path d='M12 16h.01'/>",
+)
+#let note-icon(kind, paint) = pdf.artifact(box(baseline: 0.15em, image(bytes(
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='" + paint.to-hex()
+    + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+    + note-icons.at(kind, default: note-icons.note) + "</svg>"), format: "svg", width: 1.05em)))
+
+// A note, tip or important point as the editor shows it: a thick edge in the kind's colour on
+// the start side and its light tint (framed: a thin frame in its colour instead), the icon and
+// label small and semibold in that colour, then the body.
+#let admonition(kind: "note", framed: false, body) = context {
   let (colour, background) = admonition-colours.at(kind, default: admonition-colours.note)
-  block(width: 100%, inset: (x: 0.9em, y: 0.7em), radius: theme.radius, fill: background,
+  let edge = if text.dir == rtl { "right" } else { "left" }
+  block(width: 100%, inset: (x: 0.9em, y: 0.7em), radius: small-radius,
+    fill: if framed { none } else { background },
+    stroke: if framed { 1pt + colour } else { ((edge): 3pt + colour) },
     above: 1.3em, below: 1.3em)[
-    #block(below: 0.5em, text(fill: colour, weight: 700, label-text(kind)))
+    #block(below: 0.45em, sticky: true, text(size: 0.9em, fill: colour, weight: 600,
+      note-icon(kind, colour) + h(0.4em) + label-text(kind)))
     #body
   ]
 }

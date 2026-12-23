@@ -1,7 +1,7 @@
 import type { ImportBundle, ProjectConfig } from '@openfolia/content-model';
 import { z } from 'zod';
 import { UnprocessableError } from '../../base/core/errors.js';
-import type { ZipLimits } from './zip-archive.js';
+import type { ZipLimits } from '../../base/core/zip-archive.js';
 
 /** An importer's ID: a lowercase key (`bundle`), as the form names it. */
 export const ImporterId = z
@@ -68,6 +68,19 @@ export abstract class Importer<O = unknown> {
     limits: ImportLimits,
     context: ImportContext,
   ): Promise<ImportBundle>;
+}
+
+/**
+ * The bounds of a conversion's own process (`CCMS_IMPORT_CONVERT_*`), for an
+ * importer that converts in a child process (DITA, Word): its heap, its
+ * time and the largest `import.json` it may answer with. Provided by the
+ * module from the environment.
+ */
+export abstract class ConversionSettings {
+  abstract readonly maxMemoryMb: number;
+  abstract readonly timeoutMs: number;
+  /** `CCMS_IMPORT_MAX_DOCUMENT_BYTES`: the child answers with no larger `import.json`. */
+  abstract readonly maxDocumentBytes: number;
 }
 
 /** The Nest token every importer is provided under (`multi`-style: an array). */

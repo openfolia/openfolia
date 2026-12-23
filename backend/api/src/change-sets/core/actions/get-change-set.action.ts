@@ -4,7 +4,7 @@ import { ActorAction } from '../../../access/core/policy.js';
 import { NotFoundError } from '../../../base/core/errors.js';
 import type { ChangeSet } from '../change-set.js';
 import { ChangeSetStore } from '../change-set-store.js';
-import { isActor, readsChangeSets } from '../own-work.js';
+import { readsChangeSet } from '../own-work.js';
 
 /**
  * One change set by its ID; not found for any ID that names none. A
@@ -31,10 +31,7 @@ export class GetChangeSetAction extends ActorAction<
     id: string;
   }): Promise<ChangeSet> {
     const changeSet = await this.store.find(id);
-    if (
-      !changeSet ||
-      (!readsChangeSets(actor) && !isActor(actor, changeSet.author))
-    ) {
+    if (!changeSet || !readsChangeSet(actor, changeSet)) {
       throw new NotFoundError(`No change set "${id}".`);
     }
     return changeSet;

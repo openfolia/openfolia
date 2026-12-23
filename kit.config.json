@@ -1,6 +1,7 @@
 {
   "mainBranch": "main",
   "ownPort": 3100,
+  "mergeCheckRun": null,
   "check": [
     {
       "targets": ["test", "lint", "typecheck", "build"],

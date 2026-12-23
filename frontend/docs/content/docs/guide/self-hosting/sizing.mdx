@@ -65,6 +65,8 @@ with 20 and 50 readers at once, and writes a Markdown and JSON report to
 `.local/perf/<profile>/reports/`. Measure on a quiet machine: a row taken while the load is above
 the core count is marked busy and says nothing about the product.
 
+{/* kit:techdoc */}
+
 ## Package downloads
 
 iiRDS and DITA packages are large files, so their downloads are bounded. The server sends at most
@@ -81,3 +83,5 @@ The old names, `CCMS_DITA_SEND_IDLE_TIMEOUT_MS`, `CCMS_DITA_SEND_TIMEOUT_MS`,
 `CCMS_DITA_SEND_MIN_BYTES_PER_SECOND` and `CCMS_DITA_SENDS_PER_ACTOR`, are still read when the new
 name is unset, with a warning at start-up. Set beside it, each must hold the same value. Rename
 them.
+
+{/* /kit:techdoc */}

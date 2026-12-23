@@ -22,6 +22,12 @@
       "path": "./packages/dita"
     },
     {
+      "path": "./packages/iirds"
+    },
+    {
+      "path": "./packages/project-config"
+    },
+    {
       "path": "./packages/content-repo"
     },
     {
@@ -50,6 +56,9 @@
     },
     {
       "path": "./backend/sandbox-launcher"
+    },
+    {
+      "path": "./packages/docx"
     }
   ]
 }

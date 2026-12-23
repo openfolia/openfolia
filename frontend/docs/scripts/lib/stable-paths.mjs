@@ -12,7 +12,9 @@ export const STABLE_PAGES = [
   '/api/delivery',
   '/api/management',
   '/getting-started',
+  // kit:never
   '/demo',
+  // /kit:never
   '/self-hosting',
   '/guides/rag',
   '/guides/mcp',

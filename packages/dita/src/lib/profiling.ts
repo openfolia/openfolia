@@ -1,11 +1,10 @@
+import { type Condition, type VariantValues } from '@openfolia/content-model';
 import {
-  type Condition,
   DITA_FILTER_ATTRIBUTES,
   type DitaMapping,
   type DitaProfiling,
-  type ProjectConfig,
-  type VariantValues,
-} from '@openfolia/content-model';
+  type DitaProjectConfig as ProjectConfig,
+} from './mapping.js';
 import type { XmlElement } from '@openfolia/xml';
 import { attr, elements, nameOf } from './elements.js';
 import type { DitaReport, ReportPlace } from './report.js';

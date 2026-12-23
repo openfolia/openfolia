@@ -1,0 +1,55 @@
+---
+title: 'Notizen'
+description: 'Kurze Notizen für Ihr Team schreiben, bearbeiten und wiederfinden.'
+articleId: 'guide.notes'
+---
+
+Notizen sind kurze Texte für Ihr Team: eine Erinnerung, eine Entscheidung, etwas, das man im Blick
+behalten sollte. Wer Notizen lesen darf, sieht alle. Notizen liegen auf dem Server, nicht im
+Inhalt: Sie gehören nie zu einer Überarbeitung oder einer Veröffentlichung.
+
+## Notizen lesen
+
+Wählen Sie **Notizen** in der Seitenleiste. Die Liste zeigt die zuletzt bearbeiteten Notizen
+zuerst, jede mit Titel, erster Zeile und wer sie geschrieben oder zuletzt bearbeitet hat. Wählen
+Sie eine Notiz, um sie zu lesen.
+
+Um nur Ihre eigenen Notizen zu sehen, wählen Sie **Anzeigen**, dann **Nur meine**. **Alle
+Notizen** zeigt wieder alle.
+
+## Eine Notiz schreiben
+
+1. Wählen Sie **Neue Notiz**.
+2. Geben Sie ihr einen **Titel** und schreiben Sie ihren **Text**: reiner Text, Zeilenumbrüche
+   bleiben erhalten.
+3. Wählen Sie **Notiz speichern**.
+
+Eine Notiz fasst höchstens 20.000 Zeichen, sofern Ihr Administrator keine andere Grenze gesetzt
+hat. Die Zahl unter dem Text zeigt, wie viele sie hat.
+
+## Eine Notiz bearbeiten oder löschen
+
+1. Wählen Sie die Notiz in der Liste.
+2. Ändern Sie Titel oder Text und wählen Sie **Notiz speichern**, oder wählen Sie **Notiz löschen**
+   und bestätigen Sie.
+
+Wer Notizen schreiben darf, kann jede Notiz bearbeiten oder löschen. Bearbeitet oder löscht
+jemand anderes eine Notiz, die Sie geschrieben haben, erhalten Sie eine Benachrichtigung. Welche
+Sie erhalten, wählen Sie in Ihren Benachrichtigungseinstellungen.
+
+### Jemand anderes hat sie gespeichert
+
+Hat jemand die Notiz gespeichert, während Sie sie bearbeitet haben, werden Ihre Änderungen nicht
+gespeichert und die Notiz zeigt **Jemand anderes hat diese Notiz gespeichert**. Kopieren Sie, was
+Sie behalten möchten, wählen Sie dann **Aktuelle Fassung laden** und ändern Sie sie erneut.
+
+## Wer was darf
+
+| Berechtigung  | Was sie erlaubt                                          |
+| ------------- | -------------------------------------------------------- |
+| `notes.read`  | Alle Notizen lesen.                                      |
+| `notes.write` | Notizen schreiben und jede Notiz bearbeiten und löschen. |
+
+Ein Administrator gibt sie einer Rolle unter **Admin**, **Rollen**. Ein Webhook kann ein anderes
+System benachrichtigen, wenn eine Notiz geschrieben wird (das Ereignis `note.created`), und jede
+Änderung steht im Audit-Log.

@@ -1,9 +1,6 @@
 import { createHash } from 'node:crypto';
-import {
-  type Attachment,
-  type Module,
-  ProjectConfig,
-} from '@openfolia/content-model';
+import { type Attachment, type Module } from '@openfolia/content-model';
+import { ProjectConfig } from '@openfolia/project-config';
 import { OpenReleasedSnapshotsAction } from '../../src/content/core/actions/open-released-snapshots.action.js';
 import { DownloadObservations } from '../../src/downloads/core/download-reads.js';
 import { DownloadFileAction } from '../../src/downloads/core/actions/download-file.action.js';

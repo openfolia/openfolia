@@ -4,6 +4,7 @@ import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { AboutModule } from './about/about.module.js';
 import { AddressesModule } from './addresses/addresses.module.js';
 import { StableAddressSettingsModule } from './addresses/stable-address-settings.module.js';
+import { OfflinePackagesModule } from './preview/offline-packages.module.js';
 import { AccessAdminModule } from './access/access-admin.module.js';
 import { AccessModule } from './access/access.module.js';
 import { PeopleModule } from './access/people.module.js';
@@ -124,6 +125,8 @@ import { ScimModule } from './scim/scim.module.js';
     // Stable addresses (#450); the settings are global, for the release outputs' QR codes too.
     StableAddressSettingsModule,
     AddressesModule,
+    // The releases' offline packages (#59, #990): no routes, so last, where it moves none.
+    OfflinePackagesModule,
   ],
   providers: [
     // Every state-changing request must carry what a cross-site form cannot

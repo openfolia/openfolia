@@ -102,8 +102,10 @@ visitor's browser is in the editor of their own sandbox, at the demo's own addre
   admin.
 
 `deploy/compose.demo.yaml` runs the launcher, its agent, the portal and a TLS proxy on one host.
-The settings (`CCMS_LAUNCHER_*`) are in `.env.example`; the steps are in `deploy/README.md`, "The
-public demo".
+It also pulls the sandbox image and keeps it on the host with an idle container, so a nightly
+`docker image prune -a` or `docker system prune -a` doesn't remove it while nobody is trying the
+demo. The settings (`CCMS_LAUNCHER_*`) are in `.env.example`; the steps are in
+`deploy/README.md`, "The public demo".
 
 ### What the demo stores
 

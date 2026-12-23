@@ -20,7 +20,7 @@ import { createTestApp, type TestApp } from './test-app.js';
 /**
  * #670: a derived manual gathering the operating manual's safety notices, grouped by hazard
  * level: read, checked, resolved and printed per variant and language, only from what the
- * reader may see; refused as a DITA package.
+ * reader may see (refused as a DITA package: `dita-derived-notices.e2e.spec.ts`).
  */
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
@@ -259,7 +259,7 @@ describe('a derived manual gathering safety notices (#670)', () => {
     }
   });
 
-  it('is released per variant and language, and refuses a DITA package', async () => {
+  it('is released per variant and language', async () => {
     t.actAs(publisher);
     const created = await t.post('/releases').send(
       JSON.stringify({
@@ -294,11 +294,5 @@ describe('a derived manual gathering safety notices (#670)', () => {
         ),
       ),
     );
-    const output = outputs[0]!;
-    const dita = await t.get(
-      `/releases/${release.id}/dita-packages/${output.id}`,
-    );
-    expect(dita.status).toBe(422);
-    expect(dita.body.errors?.[0]?.code).toBe('dita-notices-unsupported');
   });
 });

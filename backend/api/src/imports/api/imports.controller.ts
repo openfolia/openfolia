@@ -161,7 +161,7 @@ export class ImportsController {
   })
   @ApiUnprocessableEntityResponse({
     description:
-      '`invalid-archive`: the file is no ZIP the importer reads safely (`meta.reason`: `not-a-zip`, `corrupt`, `unsafe-path`, `path-too-deep`, `duplicate-path`, `link`, `too-many-files`, `too-large`, `encrypted`, `zip64`, `multi-disk`, `unsupported-compression`); `too-large`: the upload is larger than `CCMS_IMPORT_MAX_BYTES` (`meta.max`); `unknown-importer` (`meta.importers`); `invalid-options` (one error per problem, `source.pointer`); `invalid-base`: no branch `baseRef` to import into.',
+      '`invalid-archive`: the file is no ZIP the importer reads safely (`meta.reason`: `not-a-zip`, `corrupt`, `unsafe-path`, `path-too-deep`, `duplicate-path`, `link`, `too-many-files`, `too-large`, `encrypted`, `zip64`, `multi-disk`, `unsupported-compression`); `invalid-docx`: the Word importer’s file is no Word document it reads (`meta.reason`: `not-a-zip`, `not-a-docx`, `malformed`, `dtd-forbidden`); `import-too-large`: a conversion past its bounds (`meta.reason`); `too-large`: the upload is larger than `CCMS_IMPORT_MAX_BYTES` (`meta.max`); `unknown-importer` (`meta.importers`); `invalid-options` (one error per problem, `source.pointer`); `invalid-base`: no branch `baseRef` to import into.',
     standardSchema: ErrorDocument,
   })
   @ApiServiceUnavailableResponse({

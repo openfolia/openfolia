@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { packageSendSettingsProvider } from '../base/api/package-send.js';
+import { packageSendSettingsProvider } from '../package-sends/api/package-send.js';
 import { ContentModule } from '../content/content.module.js';
 import { ReleasesModule } from '../releases/releases.module.js';
 import {

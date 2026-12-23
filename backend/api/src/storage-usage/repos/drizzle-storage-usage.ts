@@ -3,7 +3,7 @@ import { asc, countDistinct, desc, eq, max, sql } from 'drizzle-orm';
 import { FileName, MediaType } from '@openfolia/content-model';
 import { assetRenditions } from '../../assets/repos/asset-renditions.tables.js';
 import { assetUploads } from '../../assets/repos/asset-uploads.tables.js';
-import { imports } from '../../imports/repos/imports.tables.js';
+import { KeptBlobSources } from '../../assets/core/kept-blobs.js';
 import { releaseOutputs } from '../../releases/repos/releases.tables.js';
 import type { PageRequest, Paginated } from '../../base/core/paging.js';
 import type { Transaction } from '../../base/core/unit-of-work.js';
@@ -29,7 +29,12 @@ type Row = typeof storageUsage.$inferSelect;
 /** `StorageUsage` over the one row of `storage_usage`, and `asset_uploads` for the largest files. */
 @Injectable()
 export class DrizzleStorageUsage extends StorageUsage {
-  constructor(private readonly database: Database) {
+  constructor(
+    private readonly database: Database,
+    // What the components keep (`KeptBlobs`), no media. Required: "nothing kept" lets
+    // `apartFromMedia` answer that a kept blob's bytes may go.
+    private readonly kept: KeptBlobSources,
+  ) {
     super();
   }
 
@@ -155,10 +160,14 @@ export class DrizzleStorageUsage extends StorageUsage {
       sql`select case
         when exists (select 1 from ${releaseOutputs} where ${releaseOutputs.sha256} = ${sha256} and ${releaseOutputs.state} = 'done') then 'pdf'
         when exists (select 1 from ${assetRenditions} where ${assetRenditions.sha256} = ${sha256}) then 'rendition'
-        when exists (select 1 from ${imports} where ${imports.uploadSha256} = ${sha256}) then 'bundle'
       end as apart`,
     );
-    return result.rows[0]?.apart ?? undefined;
+    const apart = result.rows[0]?.apart;
+    if (apart) return apart;
+    for (const source of this.kept.all()) {
+      if (await source.keeps(tx, sha256)) return 'bundle';
+    }
+    return undefined;
   }
 
   async largestFiles(page: PageRequest): Promise<Paginated<StoredFile>> {

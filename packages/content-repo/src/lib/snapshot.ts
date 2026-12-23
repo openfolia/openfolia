@@ -24,7 +24,6 @@ import {
   type PageDesign,
   PageDesignId,
   parseTranslationRecord,
-  ProjectConfig,
   resolveManual,
   sourceModuleIds,
   walk,
@@ -36,6 +35,7 @@ import {
   type TranslationRecord,
   type VariantValues,
 } from '@openfolia/content-model';
+import { ProjectConfig } from '@openfolia/project-config';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import {

@@ -8,11 +8,9 @@ import { defaultRenderConcurrencyFor, pdfWorkersFor } from '../config/role.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { ChangeSetsModule } from '../change-sets/change-sets.module.js';
 import { ContentModule } from '../content/content.module.js';
-import { ManualsModule } from '../manuals/manuals.module.js';
-import { PreviewModule } from '../preview/preview.module.js';
-import { BuildOfflinePackageAction } from './core/actions/build-offline-package.action.js';
-import { OfflineSite } from './core/offline-package.js';
-import { RenderHtmlOfflineSite } from './repos/render-html-offline-site.js';
+import { DiscoveryModule } from '@nestjs/core';
+import { ReleaseOutputHandlersLoader } from './api/release-output-handlers.loader.js';
+import { ReleaseOutputHandlers } from './core/release-output-handler.js';
 import { ChangelogController } from './api/changelog.controller.js';
 import {
   PlanReleaseOutputsJobHandler,
@@ -57,6 +55,7 @@ import { ScheduleReleaseOutputsAction } from './core/actions/schedule-release-ou
 import { ReleaseOutputStore } from './core/release-output-store.js';
 import { ReleaseEvents } from './core/release-events.js';
 import { ReleaseStore } from './core/release-store.js';
+import { ReleaseRecipientHandler } from './core/release-recipient-handler.js';
 import { ReleaseWebhookHandler } from './core/release-webhook-handler.js';
 import { ReleaseDiffStore } from './core/release-diff-store.js';
 import { DrizzleReleaseDiffStore } from './repos/drizzle-release-diff-store.js';
@@ -81,19 +80,14 @@ import { GitMaintenanceBranches } from './repos/git-maintenance-branches.js';
  * in Postgres next to the tag, listed and read as released content; their
  * notes, changelog and withdrawal (#138); their outputs, PDFs rendered
  * in background jobs and kept in the blob store (#249); and maintenance
- * lines (#60), the branches older revisions are fixed on.
+ * lines (#60), the branches older revisions are fixed on. Each output's
+ * file is built by its component's `ReleaseOutputHandler` (#990), which
+ * this module finds as the app starts and imports none of.
  */
 @Module({
   // `ChangeSetsModule`: `ChangeSetBranches`, which compares two commits;
-  // `ManualsModule`: the PDF of a manual (#249), a manual resolved;
-  // `PreviewModule`: the HTML renderer, for the offline packages (#59).
-  imports: [
-    ContentModule,
-    AuditModule,
-    ChangeSetsModule,
-    ManualsModule,
-    PreviewModule,
-  ],
+  // `DiscoveryModule`: every component's release output handler.
+  imports: [ContentModule, AuditModule, ChangeSetsModule, DiscoveryModule],
   // `MaintenanceLineStore` comes from `MaintenanceLineStoreModule` (global).
   controllers: [
     ReleasesController,
@@ -105,6 +99,8 @@ import { GitMaintenanceBranches } from './repos/git-maintenance-branches.js';
   providers: [
     // How the releases' webhook events are made, and who may know of them (#974).
     ReleaseWebhookHandler,
+    // Who hears of the releases' notification kinds (#985).
+    ReleaseRecipientHandler,
     ListReleasesAction,
     GetReleaseAction,
     CreateReleaseAction,
@@ -128,8 +124,12 @@ import { GitMaintenanceBranches } from './repos/git-maintenance-branches.js';
     SweepReleaseOutputsAction,
     ReleaseOutputSweeper,
     RenderReleaseOutputAction,
-    BuildOfflinePackageAction,
-    { provide: OfflineSite, useClass: RenderHtmlOfflineSite },
+    // Filled with every component's handler as the app starts (`ReleaseOutputHandlersLoader`).
+    {
+      provide: ReleaseOutputHandlers,
+      useFactory: () => new ReleaseOutputHandlers(),
+    },
+    ReleaseOutputHandlersLoader,
     FailReleaseOutputAction,
     ListReleaseOutputsAction,
     ReleaseOutputsProgressAction,
@@ -175,9 +175,11 @@ import { GitMaintenanceBranches } from './repos/git-maintenance-branches.js';
     BuildOfflinePackageJobHandler,
   ],
   // For webhooks (#42): what a release changed, as a subscriber's owner sees
-  // it; for the iiRDS export (#431): its outputs, and how large a download may get;
+  // it; for the package exports (#431): its outputs, and how large a download may get;
   // for the stable addresses (#450): the latest release and its PDFs.
   // For the download centre (#139): a PDF's file as #249's route sends it.
+  // For the offline packages (#59, `OfflinePackagesModule`): the release's PDFs, and the
+  // archive's limit.
   exports: [
     ReleaseStore,
     ReleaseChangeReader,

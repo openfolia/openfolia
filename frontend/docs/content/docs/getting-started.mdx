@@ -97,6 +97,8 @@ curl -s -H "Authorization: Bearer <token>" http://127.0.0.1:3000/manuals
 
 The [Delivery API](/api/delivery) describes the routes a portal or an integration reads.
 
+{/* kit:techdoc */}
+
 ### A reader portal
 
 The same content can become a portal: a static site your readers browse and search, besides the
@@ -114,6 +116,8 @@ npx serve frontend/portal/dist -l 4330   # then open http://localhost:4330
 
 The [portal guide](/guide/portal) explains the settings, the branding and hosting it.
 
+{/* /kit:techdoc */}
+
 ### From the source
 
 ```sh
@@ -126,9 +130,13 @@ pnpm nx run api:serve-local   # the API on that sample content
 ## Next steps
 
 - [User guide](/guide): writing, reviewing and releasing in the editor.
+  {/* kit:never */}
 - [Try the demo](/demo): one command, no Docker, and a walkthrough as an author, a reviewer and
   an admin.
+  {/* /kit:never */}
 - [Configuration](/configuration): the project configuration, and the server settings when you run it yourself.
+  {/* kit:techdoc */}
 - [The portal](/guide/portal): give readers a site to browse and search the released manuals.
+  {/* /kit:techdoc */}
 - [Almost everything is content](/guide/getting-started/content): what lives in the content
   repository, what lives in the database, and what to back up.

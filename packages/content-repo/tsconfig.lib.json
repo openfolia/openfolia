@@ -11,6 +11,9 @@
   "include": ["src/**/*.ts"],
   "references": [
     {
+      "path": "../project-config/tsconfig.lib.json"
+    },
+    {
       "path": "../content-model/tsconfig.lib.json"
     }
   ],

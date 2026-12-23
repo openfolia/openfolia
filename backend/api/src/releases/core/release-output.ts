@@ -7,13 +7,18 @@ import {
   isChangeSetId,
   newChangeSetId,
 } from '../../change-sets/core/change-set.js';
+import { REGISTERED_RELEASE_OUTPUTS } from '../../release-outputs.js';
 
 /**
  * What a release output is: a PDF of a manual in one variant and language
  * (#249), or an offline package (#59), a ZIP of every manual a language and
  * audience level reads, as HTML and PDF, that opens from the file system.
+ * Each kind is registered by the component that builds it
+ * (`src/release-outputs.ts`), in that order.
  */
-export const OUTPUT_KINDS = ['pdf', 'offline-package'] as const;
+export const OUTPUT_KINDS = Object.freeze(
+  REGISTERED_RELEASE_OUTPUTS.map((o) => o.kind),
+);
 export type OutputKind = (typeof OUTPUT_KINDS)[number];
 
 /**

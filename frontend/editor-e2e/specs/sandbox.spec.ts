@@ -14,7 +14,7 @@ import {
 /**
  * The public sandbox (#826) in the browser: the editor in front of an API with
  * `CCMS_PUBLIC_SANDBOX=on` (`stack/`, 6.). Its banner on every screen with the time left, the
- * upload and import controls left out with why, and the API refusing what the screens no longer
+ * controls it turns off left out with why, and the API refusing what the screens no longer
  * offer. The demo editor beside it (no sandbox) shows none of it.
  */
 const SANDBOX_URL = process.env['E2E_SANDBOX_URL'] ?? '';
@@ -150,7 +150,7 @@ test.describe('the public sandbox @area:shell @area:media @area:admin @api:sandb
     });
   });
 
-  test('leaves out uploads and imports, and says why', async ({ page }) => {
+  test('leaves out what it turns off, and says why', async ({ page }) => {
     await signIn(page, USERS.admin);
     await page.goto('/media');
     await expect(
@@ -162,11 +162,13 @@ test.describe('the public sandbox @area:shell @area:media @area:admin @api:sandb
     await expect(page.getByRole('button', { name: 'Upload' })).toHaveCount(0);
     await expectNoSideways(page);
 
+    // kit:techdoc
     await page.goto('/admin/import');
     await expect(page.getByTestId('sandbox-off-state')).toContainText(
       'Imports are off in this sandbox',
     );
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    // /kit:techdoc
 
     await page.goto('/admin/users');
     await expect(page.getByTestId('sandbox-off')).toHaveText(

@@ -6,6 +6,7 @@ import {
 } from '../../../tests/database.js';
 import { actorWith } from '../../../tests/fakes/actors.js';
 import { FakeBlobStore } from '../../../tests/fakes/fake-blob-store.js';
+import { KeptBlobSources } from '../../assets/core/kept-blobs.js';
 import { DrizzleAssetUploads } from '../../assets/repos/drizzle-asset-uploads.js';
 import { DrizzleAuditLog } from '../../audit/repos/drizzle-audit-log.js';
 import type { Transaction } from '../../base/core/unit-of-work.js';
@@ -56,7 +57,7 @@ describe('UploadBrandingImageAction on Postgres', () => {
       unit,
       uploads,
       new StorageQuota(
-        new DrizzleStorageUsage(database),
+        new DrizzleStorageUsage(database, new KeptBlobSources([])),
         { limitBytes: null, recountEveryMs: 24 * 3_600_000 },
         unit,
         new DrizzleAuditLog(database),

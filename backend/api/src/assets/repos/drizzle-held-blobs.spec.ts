@@ -2,15 +2,28 @@ import {
   createTestDatabase,
   type PgliteDatabase,
 } from '../../../tests/database.js';
+import type { Transaction } from '../../base/core/unit-of-work.js';
 import { brandingImages } from '../../branding/repos/branding.tables.js';
 import { DrizzleUnitOfWork } from '../../database/drizzle-unit-of-work.js';
-import { imports } from '../../imports/repos/imports.tables.js';
+import { KeptBlobs, KeptBlobSources } from '../core/kept-blobs.js';
 import { DrizzleHeldBlobs } from './drizzle-held-blobs.js';
 
 const BUNDLE = 'a'.repeat(64);
 const IMAGE = 'b'.repeat(64);
 const BOTH = 'c'.repeat(64);
 const NEITHER = 'd'.repeat(64);
+
+/** The imports' bundles as their component provides them (`tests/import-held-blobs.e2e.spec.ts` reads its table). */
+class Bundles extends KeptBlobs {
+  readonly holder = 'import' as const;
+  readonly kept = new Set([BUNDLE, BOTH]);
+  async hashes(): Promise<string[]> {
+    return [...this.kept];
+  }
+  async keeps(_tx: Transaction, sha256: string): Promise<boolean> {
+    return this.kept.has(sha256);
+  }
+}
 
 describe('DrizzleHeldBlobs', () => {
   let database: PgliteDatabase;
@@ -19,34 +32,9 @@ describe('DrizzleHeldBlobs', () => {
 
   beforeEach(async () => {
     database = await createTestDatabase();
-    held = new DrizzleHeldBlobs(database);
+    held = new DrizzleHeldBlobs(database, new KeptBlobSources([new Bundles()]));
     unit = new DrizzleUnitOfWork(database);
     const now = new Date();
-    const anImport = (id: string, sha256: string) => ({
-      id,
-      importerId: 'bundle',
-      options: {},
-      updateExisting: false,
-      baseRef: 'main',
-      baseCommit: 'e'.repeat(40),
-      createdByKind: 'user',
-      createdById: 'sample-importer',
-      fileName: 'bundle.zip',
-      uploadSha256: sha256,
-      uploadSize: 10,
-      uploadCreated: true,
-      state: 'validated',
-      report: {},
-      progress: {},
-      createdAt: now,
-      expiresAt: new Date(now.getTime() + 3_600_000),
-    });
-    await database.db
-      .insert(imports)
-      .values([
-        anImport('01900000-0000-7000-8000-000000000001', BUNDLE),
-        anImport('01900000-0000-7000-8000-000000000002', BOTH),
-      ]);
     const anImage = (sha256: string) => ({
       sha256,
       contentType: 'image/png',
@@ -82,5 +70,29 @@ describe('DrizzleHeldBlobs', () => {
       expect(await held.holds(tx, BOTH, 'import')).toBe('import');
       expect(await held.holds(tx, IMAGE, 'import')).toBeNull();
     });
+  });
+
+  it('holds only the branding images when no component keeps blobs (#979)', async () => {
+    const alone = new DrizzleHeldBlobs(database, new KeptBlobSources([]));
+    expect(await alone.held()).toEqual(
+      expect.arrayContaining([
+        { sha256: IMAGE, by: 'branding' },
+        { sha256: BOTH, by: 'branding' },
+      ]),
+    );
+    expect(await alone.held()).toHaveLength(2);
+    await unit.run(async (tx) => {
+      expect(await alone.holds(tx, BUNDLE)).toBeNull();
+      expect(await alone.holds(tx, BOTH)).toBe('branding');
+      expect(await alone.holds(tx, BUNDLE, 'import')).toBeNull();
+    });
+  });
+
+  it('refuses to answer before the kept blobs are loaded, rather than hold nothing (#979)', async () => {
+    const early = new DrizzleHeldBlobs(database, new KeptBlobSources());
+    await expect(early.held()).rejects.toThrow('not been loaded');
+    await expect(unit.run((tx) => early.holds(tx, BUNDLE))).rejects.toThrow(
+      'not been loaded',
+    );
   });
 });

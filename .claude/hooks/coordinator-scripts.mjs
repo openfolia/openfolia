@@ -604,7 +604,10 @@ const READERS = new Set([
   'jq',
   'echo',
 ]);
-/** git subcommands that only read or record files, never run them. */
+/**
+ * git subcommands that only read or record files, never run them. Not `commit`: its hooks
+ * (pre-commit, commit-msg, …) are code that runs.
+ */
 const GIT_READS = new Set([
   'diff',
   'log',
@@ -612,7 +615,6 @@ const GIT_READS = new Set([
   'blame',
   'status',
   'add',
-  'commit',
   'restore',
 ]);
 /** gh subcommands that only write text to GitHub (a title or body naming merge:pr runs nothing). */
@@ -631,6 +633,21 @@ function readsOnly(name, rest, prefix) {
     return !rest[0]?.startsWith('-') && GIT_READS.has(gitSubcommand(rest).sub);
   if (name === 'gh') return GH_TEXT.test(rest.slice(0, 2).join(' '));
   return false;
+}
+
+/**
+ * Whether one command surely runs nothing (readsOnly: a reader, a git subcommand that reads or
+ * records, gh posting text; or no command at all: an assignment, a cd).
+ * @param {string[]} words The command's words, prefixes stripped.
+ * @param {string[]} prefix The words stripped before them.
+ */
+export function runsNothing(words, prefix) {
+  const name = words.length ? path.basename(words[0]) : '';
+  return (
+    name === '' ||
+    ['cd', 'pushd', 'popd'].includes(name) ||
+    readsOnly(name, words.slice(1), prefix)
+  );
 }
 
 /**

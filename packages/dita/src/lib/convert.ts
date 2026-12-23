@@ -1,16 +1,18 @@
 import {
   assetRefOf,
   CURRENT_IMPORT_FORMAT_VERSION,
-  DEFAULT_DITA_MAPPING,
-  ditaMappingIssues,
   type ImportDocument,
   IMPORT_ASSETS_FOLDER,
   IMPORT_DOCUMENT_PATH,
   type Manifest,
   type Module,
-  type ProjectConfig,
   walk,
 } from '@openfolia/content-model';
+import {
+  DEFAULT_DITA_MAPPING,
+  ditaMappingIssues,
+  type DitaProjectConfig as ProjectConfig,
+} from './mapping.js';
 import type { XmlElement } from '@openfolia/xml';
 import { Conrefs, ExpansionBudget, ExpansionLimitError } from './conref.js';
 import { attr, elements, nameOf, pushAll } from './elements.js';

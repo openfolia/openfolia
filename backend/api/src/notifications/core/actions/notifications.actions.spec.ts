@@ -16,6 +16,7 @@ import {
 } from '../../../../tests/fakes/fake-mail.js';
 import { FakeNotificationEmailQueue } from '../../../../tests/fakes/fake-notification-email-queue.js';
 import { FakeNotificationStore } from '../../../../tests/fakes/fake-notification-store.js';
+import { recipientHandlers } from '../../../../tests/fakes/notification-recipients.js';
 import { FakePreferenceStore } from '../../../../tests/fakes/fake-preference-store.js';
 import { fakeSealer } from '../../../../tests/fakes/fake-secret-key.js';
 import { MailOutbox } from '../../../mail/core/mail-outbox.js';
@@ -59,7 +60,11 @@ const user = (
   scope: Scope = {},
 ): Actor => ({ ...actorWith([...READS, ...permissions], scope), id });
 
-const author = user('sample-author', ['content.edit', 'content.review']);
+const author = user('sample-author', [
+  'content.edit',
+  'content.review',
+  'translation.manage',
+]);
 const reviewer = user('sample-reviewer', ['content.review'], {
   languages: ['en'],
 });
@@ -146,7 +151,10 @@ function setUp(
   const changeSets = new FakeChangeSetStore([changeSet]);
   const open = new OpenSnapshotAction(repository, new FakeAuthoredBranches());
   const users = new FakeUserDirectory(people);
-  const fanOut = new FanOut(changeSets, branches, open, users);
+  const fanOut = new FanOut(
+    users,
+    recipientHandlers(changeSets, branches, open),
+  );
   const feed = new FakeOutboxFeed();
   const store = new FakeNotificationStore();
   const unit = new FakeUnitOfWork();

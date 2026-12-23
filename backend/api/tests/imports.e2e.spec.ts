@@ -139,7 +139,7 @@ describe('GET /importers', () => {
     expect(res.status).toBe(200);
     const doc = ImporterPageDocument.parse(res.body);
     expect(doc.data).toEqual(
-      ['bundle', 'dita'].map((id) =>
+      ['bundle', 'dita', 'docx'].map((id) =>
         expect.objectContaining({
           type: 'Importer',
           id,
@@ -151,7 +151,7 @@ describe('GET /importers', () => {
         }),
       ),
     );
-    expect(doc.meta.page).toMatchObject({ total: 2, currentPage: 1 });
+    expect(doc.meta.page).toMatchObject({ total: 3, currentPage: 1 });
   });
 
   it('is refused without admin.roles', async () => {

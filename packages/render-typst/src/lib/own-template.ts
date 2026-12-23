@@ -21,11 +21,13 @@ import {
   MAX_TEMPLATE_BYTES,
   MAX_TEMPLATE_FILES,
   Manifest,
-  ProjectConfig,
   parseModule,
   resolveManual,
   type ResolvedManual,
 } from '@openfolia/content-model';
+// The probe's fixed configuration has only core sections and is never printed back.
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports
+import { ProjectConfig } from '@openfolia/content-model';
 import { safeRelativePath } from './compile-core.js';
 import {
   DEFAULT_TEMPLATE_PATH,

@@ -39,11 +39,9 @@ import {
   mapLabels,
   markConfigCurrent,
   markManifestCurrent,
-  parseConfig,
   parseManifest,
   parseModule,
   parseTerm,
-  printConfig,
   printManifest,
   printModule,
   printTerm,
@@ -53,6 +51,7 @@ import {
   validateModule,
   validateTerm,
 } from '@openfolia/content-model';
+import { parseConfig, printConfig } from '@openfolia/project-config';
 import { DEMO_PEOPLE } from './people.mjs';
 
 /** The demo content's source files. */

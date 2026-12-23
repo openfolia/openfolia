@@ -300,7 +300,7 @@ import-outdated:
     to see the new report.
 import-too-large:
   status: 422
-  when: The DITA project converts to more than an import may hold or take; split it into several imports.
+  when: The DITA project or Word document converts to more than an import may hold or take, or nests deeper than it reads; split it into several imports.
 importer-gone:
   when:
     'Reported on an import job, not as a response: the person who started the import was
@@ -354,6 +354,9 @@ invalid-coti:
 invalid-credentials:
   status: 401
   when: The email address or the password is not right; which of them is not said.
+invalid-docx:
+  status: 422
+  when: 'The file is no Word document (.docx) the import can read (`meta.reason`): not one at all (a .doc file, one with a password), malformed XML, or a DTD.'
 invalid-endpoint:
   status: 422
   when:
@@ -477,8 +480,8 @@ method-not-allowed:
   when: 'An export is only made for GET: it is recorded each time.'
 missing-asset:
   when:
-    "A warning in an iiRDS package's report: a file a module refers to is not stored, so it is
-    left out."
+    "A warning in an export package's or an import's report: a file a module refers to is not
+    stored, so it is left out."
 mixed-jobs:
   status: 422
   when: The documents come from different translation jobs; import one job at a time.

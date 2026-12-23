@@ -17,7 +17,11 @@
     }
   },
   "nx": {
-    "name": "xml"
+    "name": "xml",
+    "tags": [
+      "scope:shared",
+      "type:model"
+    ]
   },
   "dependencies": {
     "tslib": "^2.3.0"

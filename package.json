@@ -30,7 +30,8 @@
     "demo:stills": "node scripts/demo/stills.mjs",
     "setup:git-hooks": "node scripts/setup-git-hooks.mjs",
     "licences": "node scripts/licences.mjs check",
-    "licences:notice": "node scripts/licences.mjs write"
+    "licences:notice": "node scripts/licences.mjs write",
+    "starter:build": "node scripts/starter-build.mjs"
   },
   "devDependencies": {
     "@angular/build": "22.2.7",
@@ -39,6 +40,7 @@
     "@angular/compiler-cli": "22.2.6",
     "@openfolia/content-editor-model": "workspace:*",
     "@openfolia/content-model": "workspace:*",
+    "@openfolia/project-config": "workspace:*",
     "@eslint/js": "^10.0.1",
     "@messageformat/core": "3.4.1",
     "@messageformat/parser": "5.2.0",

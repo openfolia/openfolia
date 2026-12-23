@@ -294,6 +294,17 @@ function watchString(words, at) {
   return j < words.length ? [words.slice(j).join(' ')] : [];
 }
 
+/**
+ * The index of the `'` that closes a `$'…'` whose `$` is at `i` (a backslash inside escapes the
+ * next character, `$'\\''` included); the end when there is none.
+ */
+function ansiCEnd(command, i) {
+  let j = i + 2;
+  while (j < command.length && command[j] !== "'")
+    j += command[j] === '\\' ? 2 : 1;
+  return Math.min(j, command.length - 1);
+}
+
 /** The text inside every `$( … )` and backtick pair (outside single quotes). */
 function substitutions(command) {
   const found = [];
@@ -306,6 +317,10 @@ function substitutions(command) {
     }
     if (ch === '\\') {
       i++;
+      continue;
+    }
+    if (ch === '$' && command[i + 1] === "'" && quote === null) {
+      i = ansiCEnd(command, i);
       continue;
     }
     if (ch === "'" && quote === null) {
@@ -362,6 +377,13 @@ function splitSegments(command) {
     }
     if (ch === '\\') {
       current += ch + (command[++i] ?? '');
+      continue;
+    }
+    // `$'…'`: one quoted string, whose `\\'` doesn't end it.
+    if (ch === '$' && command[i + 1] === "'") {
+      const end = ansiCEnd(command, i);
+      current += command.slice(i, end + 1);
+      i = end;
       continue;
     }
     if (ch === "'" || ch === '"') {
@@ -455,6 +477,77 @@ function parseSegment(segment) {
   return { words, redirects };
 }
 
+/** ANSI-C escapes with a fixed value. */
+const ANSI_C = {
+  a: '\x07',
+  b: '\b',
+  e: '\x1b',
+  E: '\x1b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  v: '\v',
+  '\\': '\\',
+  "'": "'",
+  '"': '"',
+  '?': '?',
+};
+
+/**
+ * The body of a `$'…'` from `start` (just past the opening quote) to its closing `'`: its
+ * decoded text and the closing quote's index (the end when there is none).
+ */
+function ansiC(segment, start) {
+  let decoded = '';
+  let i = start;
+  for (; i < segment.length && segment[i] !== "'"; i++) {
+    if (segment[i] !== '\\' || i + 1 >= segment.length) {
+      decoded += segment[i];
+      continue;
+    }
+    const next = segment[++i];
+    const digits = (re, max, at) => {
+      let n = '';
+      while (
+        n.length < max &&
+        at + n.length < segment.length &&
+        re.test(segment[at + n.length])
+      )
+        n += segment[at + n.length];
+      return n;
+    };
+    if (Object.hasOwn(ANSI_C, next)) decoded += ANSI_C[next];
+    else if (/[0-7]/.test(next)) {
+      const n = digits(/[0-7]/, 3, i);
+      decoded += String.fromCodePoint(parseInt(n, 8) & 0xff);
+      i += n.length - 1;
+    } else if (next === 'x' && segment[i + 1] === '{') {
+      // bash's `\x{HH…}`.
+      const close = segment.indexOf('}', i + 2);
+      const hex = close === -1 ? '' : segment.slice(i + 2, close);
+      if (/^[0-9a-f]+$/i.test(hex) && parseInt(hex, 16) <= 0x10ffff) {
+        decoded += String.fromCodePoint(parseInt(hex, 16));
+        i = close;
+      } else decoded += '\\x';
+    } else if (next === 'x' || next === 'u' || next === 'U') {
+      const n = digits(
+        /[0-9a-f]/i,
+        next === 'x' ? 2 : next === 'u' ? 4 : 8,
+        i + 1,
+      );
+      if (n) {
+        const code = parseInt(n, 16);
+        decoded += code <= 0x10ffff ? String.fromCodePoint(code) : '';
+        i += n.length;
+      } else decoded += `\\${next}`;
+    } else if (next === 'c' && i + 1 < segment.length) {
+      decoded += String.fromCharCode(segment[++i].charCodeAt(0) & 0x1f);
+    } else decoded += `\\${next}`;
+  }
+  return { end: i, decoded };
+}
+
 /** Words as written (`text`) and with quotes removed (`value`). */
 function rawWords(segment) {
   const words = [];
@@ -475,8 +568,11 @@ function rawWords(segment) {
       if (ch === quote) {
         quote = null;
       } else if (ch === '\\' && quote === '"' && i + 1 < segment.length) {
+        // Inside double quotes a backslash escapes only $ ` " \ and a newline; else it stays.
         text += segment[i + 1];
-        value += segment[++i];
+        if (!/[$`"\\\n]/.test(segment[i + 1])) value += ch;
+        // A backslash-newline is a line continuation: the shell drops both (`--acc\⏎ept`).
+        if (segment[++i] !== '\n') value += segment[i];
       } else {
         value += ch;
       }
@@ -484,6 +580,13 @@ function rawWords(segment) {
     }
     if (/\s/.test(ch)) {
       push();
+      continue;
+    }
+    // An unquoted backslash-newline is a line continuation: the shell drops both, so it starts
+    // no word of its own (`pnpm \⏎ w`) and joins the parts of one (`--acc\⏎ept`).
+    if (ch === '\\' && segment[i + 1] === '\n') {
+      if (started) text += '\\\n';
+      i++;
       continue;
     }
     // An unquoted `<`, `>` or `&>` ends the word before it (`x<.env` is `x` and `<.env`, as the
@@ -494,6 +597,19 @@ function rawWords(segment) {
     if (redirectStart && started && !/^(\d+|&)?([<>][<>&|]?)?$/.test(text))
       push();
     started = true;
+    // `$'…'` (ANSI-C quoting: its escapes decoded, `$'merge-\x70r'` is `merge-pr`) and `$"…"`
+    // (a double-quoted string) are read as the shell gets them.
+    if (ch === '$' && segment[i + 1] === "'") {
+      const { end, decoded } = ansiC(segment, i + 2);
+      text += segment.slice(i, end + 1);
+      value += decoded;
+      i = end;
+      continue;
+    }
+    if (ch === '$' && segment[i + 1] === '"') {
+      text += ch;
+      continue;
+    }
     if (ch === "'" || ch === '"') {
       quote = ch;
       text += ch;

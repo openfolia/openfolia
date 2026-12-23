@@ -25,6 +25,7 @@ export const KIT_ROOT = path.resolve(
 export const KIT_DEFAULTS = Object.freeze({
   mainBranch: 'main',
   ownPort: 3100,
+  mergeCheckRun: null,
   check: [
     {
       targets: ['test', 'lint', 'typecheck', 'build'],
@@ -67,6 +68,13 @@ function problems(config) {
       config.ownPort + 100 <= 65535,
     'ownPort',
     'a port (slots take the 100 after it)',
+  );
+  need(
+    config.mergeCheckRun === null ||
+      (typeof config.mergeCheckRun === 'string' &&
+        /^[A-Za-z0-9][\w .-]{0,99}$/.test(config.mergeCheckRun)),
+    'mergeCheckRun',
+    'null or the name of a CI check run',
   );
   need(
     Array.isArray(config.check) &&

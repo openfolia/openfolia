@@ -1,5 +1,25 @@
 import nx from '@nx/eslint-plugin';
 
+/**
+ * `@openfolia/content-model`'s configuration schema, reader and printer know only the core's
+ * sections: they drop a component's (an export's mapping), and printing a file read with them loses
+ * it. Code reads and writes `openfolia.yaml` with `@openfolia/project-config`'s. A later block
+ * that sets `@typescript-eslint/no-restricted-imports` replaces the rule's options: the API's
+ * core/ block repeats this path; the editor refuses every value import of the content model.
+ */
+export const CORE_CONFIG_IMPORTS = {
+  name: '@openfolia/content-model',
+  importNames: [
+    'ProjectConfig',
+    'StrictProjectConfig',
+    'parseConfig',
+    'printConfig',
+  ],
+  allowTypeImports: true,
+  message:
+    "Read and write the configuration with '@openfolia/project-config': the content model's knows only the core's sections.",
+};
+
 export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
@@ -65,5 +85,22 @@ export default [
     ],
     // Override or add rules here
     rules: {},
+  },
+  {
+    // Tests may read a core-only configuration with the content model's own.
+    files: ['**/*.ts', '**/*.mts'],
+    ignores: [
+      '**/*.spec.ts',
+      '**/*.test.ts',
+      '**/tests/**',
+      '**/testing/**',
+      '**/__tests__/**',
+    ],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { paths: [CORE_CONFIG_IMPORTS] },
+      ],
+    },
   },
 ];

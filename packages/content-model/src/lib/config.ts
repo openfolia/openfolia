@@ -19,8 +19,6 @@ import {
   PDF_QR_CODE,
 } from './delivery.js';
 import { TEXT_DIRECTIONS } from './direction.js';
-import { ditaMappingSchema } from './dita.js';
-import { iirdsMappingSchema } from './iirds.js';
 import {
   MAX_STYLE_PATTERN_LENGTH,
   MAX_STYLE_PATTERN_REPEAT,
@@ -237,24 +235,22 @@ export const ConfigTranslationRecord = z
 export type ConfigTranslationRecord = z.output<typeof ConfigTranslationRecord>;
 
 /**
- * The configuration's schema, its objects made by `object`: `z.object`
- * (unknown keys dropped) for reading `openfolia.yaml`, `z.strictObject` (unknown
- * keys refused) for a configuration someone sends to be stored.
+ * A configured thing's `id` and `label`, its object made by `object`, described for what it is.
+ * The label is one text for every language or one per language (#731, `LocalizedText`).
  */
-function configSchema(object: typeof z.object, strict: boolean) {
-  /**
-   * A configured thing's `id` and `label`, described for what it is (`what`). The label is one
-   * text for every language or one per language (#731, `LocalizedText`).
-   */
-  const option = (id: string, label: string) =>
-    object({
-      id: ConfigKey.describe(
-        `${id} Lowercase letters, digits and \`-\`, starting with a letter, at most 64 characters; unique in its list.`,
-      ),
-      label: localizedText(z.string().min(1)).describe(
-        `${label} One text for every language, or one per language by language tag (\`{ en: Task, de: Handlung }\`), the source language’s among them; a language without its own shows the source language’s.`,
-      ),
-    });
+const optionOf = (object: typeof z.object) => (id: string, label: string) =>
+  object({
+    id: ConfigKey.describe(
+      `${id} Lowercase letters, digits and \`-\`, starting with a letter, at most 64 characters; unique in its list.`,
+    ),
+    label: localizedText(z.string().min(1)).describe(
+      `${label} One text for every language, or one per language by language tag (\`{ en: Task, de: Handlung }\`), the source language’s among them; a language without its own shows the source language’s.`,
+    ),
+  });
+
+/** A variant attribute's schema, its objects made by `object`. */
+function variantAttributeSchema(object: typeof z.object) {
+  const option = optionOf(object);
   const kindDescription =
     'How the attribute’s values are compared: `enum`, one of a fixed list of values (`values`, e.g. a model or a market), or `version`, a dotted version compared numerically (`2.10` is after `2.9`, e.g. a software version), which lists no values.';
   const variantAttributeOption = () =>
@@ -262,7 +258,7 @@ function configSchema(object: typeof z.object, strict: boolean) {
       'The variant attribute’s ID, which `variant` blocks, `when:` conditions and a manual’s variants name, e.g. `model` or `software`.',
       'The variant attribute’s name in the editor and where a variant is named, e.g. `Model` (a version shows as `Software 2.1`).',
     );
-  const VariantAttribute = z.discriminatedUnion('kind', [
+  return z.discriminatedUnion('kind', [
     /** A fixed set of values, e.g. model, market, installed option. */
     variantAttributeOption().extend({
       kind: z.literal('enum').describe(kindDescription),
@@ -296,6 +292,31 @@ function configSchema(object: typeof z.object, strict: boolean) {
       kind: z.literal('version').describe(kindDescription),
     }),
   ]);
+}
+
+/** The strict object constructor, typed as `z.object`: it builds the same shapes. */
+const strictObject = z.strictObject as unknown as typeof z.object;
+
+/** One variant attribute schema per strictness, so every composed configuration shares it. */
+const VARIANT_ATTRIBUTES = {
+  lenient: variantAttributeSchema(z.object),
+  strict: variantAttributeSchema(strictObject),
+};
+
+/**
+ * The configuration's schema with `sections` (the components' own, `config-sections.ts`) after
+ * the core's: `strict` false for reading `openfolia.yaml` (`z.object`, unknown keys dropped), true
+ * for a configuration someone sends to be stored (`z.strictObject`, unknown keys refused).
+ */
+export function configSchemas(
+  strict: boolean,
+  sections: Readonly<Record<string, z.ZodType>>,
+) {
+  const object = strict ? strictObject : z.object;
+  const option = optionOf(object);
+  const VariantAttribute = strict
+    ? VARIANT_ATTRIBUTES.strict
+    : VARIANT_ATTRIBUTES.lenient;
   const config = object({
     languages: object({
       source: LanguageTag.describe(
@@ -797,28 +818,10 @@ function configSchema(object: typeof z.object, strict: boolean) {
       .describe(
         'The stable addresses that open a product’s latest released manual, for links and QR codes. Left out: every default.',
       ),
-    /**
-     * The iiRDS export (#431): how the project's module types, audiences,
-     * facets and variant attributes map to the iiRDS vocabulary, and the
-     * base IRI of the package's own IRIs. Optional: without it, releases
-     * are not exported as iiRDS packages.
-     */
-    iirds: iirdsMappingSchema(object)
-      .optional()
-      .describe(
-        'The iiRDS export: how module types, audiences, facets and variant attributes map to the iiRDS vocabulary, by the standard’s names. Left out: releases are not exported as iiRDS packages.',
-      ),
-    /**
-     * The DITA import (#432): which topic types, output classes, profiling
-     * attributes and values, keys and hazard symbols become which module
-     * types, variant attributes, audience levels, text attributes and
-     * safety symbols. Optional: without it, the import's defaults.
-     */
-    dita: ditaMappingSchema(object)
-      .optional()
-      .describe(
-        'The DITA 1.3 import: which topic types, output classes, profiling attributes, keys and hazard symbols become which module types, variant attributes, audience levels, text attributes and safety symbols. Keys are DITA names, values the project’s IDs. Left out: the import’s defaults (names matched by the same IDs).',
-      ),
+    // The components' sections (an export's, an import's, …), after the core's.
+    // `composeProjectConfig` refuses one that would take a core key.
+    // Typed as the core's alone: `ComposedConfigSchema` adds the sections' members.
+    ...(sections as object),
   })
     .refine((c) => !c.languages.targets.includes(c.languages.source), {
       message: 'source language must not also be a target',
@@ -875,13 +878,21 @@ function configSchema(object: typeof z.object, strict: boolean) {
   return { config, VariantAttribute };
 }
 
-const lenient = configSchema(z.object, false);
+/** The shape of the core's sections, which a composed configuration's starts with. */
+export type CoreConfigShape = ReturnType<
+  typeof configSchemas
+>['config']['shape'];
 
-export const VariantAttribute = lenient.VariantAttribute;
+export const VariantAttribute = VARIANT_ATTRIBUTES.lenient;
 export type VariantAttribute = z.infer<typeof VariantAttribute>;
 
-/** The project configuration as `openfolia.yaml` holds it; unknown keys are dropped. */
-export const ProjectConfig = lenient.config;
+/**
+ * The project configuration's core sections as `openfolia.yaml` holds them; unknown keys, and so
+ * the components' sections, are dropped. The whole configuration, with every component's
+ * section, is `@openfolia/project-config`'s (`composeProjectConfig`): read and write the file
+ * with that one.
+ */
+export const ProjectConfig = configSchemas(false, {}).config;
 export type ProjectConfig = z.infer<typeof ProjectConfig>;
 
 /** The manufacturer's details (#395, `manufacturer`): a name, the address lines, contact, website. */
@@ -890,10 +901,6 @@ export type Manufacturer = NonNullable<ProjectConfig['manufacturer']>;
 /**
  * `ProjectConfig` refusing unknown keys at every level: for a configuration
  * sent to be stored, so a misspelt key is an error rather than silently
- * dropped. The same output type.
+ * dropped. The same output type. The core's sections only, as `ProjectConfig`.
  */
-export const StrictProjectConfig = configSchema(
-  // The strict constructor builds the same shapes; only unknown keys differ.
-  z.strictObject as unknown as typeof z.object,
-  true,
-).config;
+export const StrictProjectConfig = configSchemas(true, {}).config;

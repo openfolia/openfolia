@@ -6,8 +6,10 @@ import { REGISTERED_AUDIT_ACTIONS } from './audit-actions.js';
 import { definedGroups } from '../tests/registered-groups.js';
 
 // Every action the audit log took before the components registered their own, each with the
-// component that writes it. The catalogue is sorted, whatever order the components register in.
-// A change here changes what `AuditLog.record` accepts and what the editor's audit log names.
+// component that writes it, but those a component's own spec holds
+// (`<component>/<component>.audit-actions.spec.ts`). The catalogue is sorted, whatever order the
+// components register in. A change here changes what `AuditLog.record` accepts and what the
+// editor's audit log names.
 const TODAY: Readonly<Record<string, readonly string[]>> = {
   access: [
     'group-mapping.create',
@@ -94,7 +96,6 @@ const TODAY: Readonly<Record<string, readonly string[]>> = {
     'comment.reopen',
     'comment.resolve',
   ],
-  imports: ['import.apply'],
   mail: ['mail.failed', 'mail.sent', 'mail.test'],
   notifications: ['notification.unsubscribe'],
   releases: [
@@ -176,7 +177,6 @@ const CATALOGUE = [
   'design.write',
   'group-mapping.create',
   'group-mapping.delete',
-  'import.apply',
   'lock.acquire',
   'lock.break',
   'lock.release',
@@ -259,13 +259,19 @@ describe('the registered audit actions', () => {
     const byGroup: Record<string, string[]> = {};
     for (const { action, group } of REGISTERED_AUDIT_ACTIONS)
       (byGroup[group] ??= []).push(action);
-    expect(byGroup).toEqual(TODAY);
+    expect(
+      Object.fromEntries(
+        Object.entries(byGroup).filter(([group]) =>
+          Object.hasOwn(TODAY, group),
+        ),
+      ),
+    ).toEqual(TODAY);
   });
 
   it('names each group after the component whose folder defines it, so none passes for another', async () => {
     const groups = await definedGroups('./audit-actions.ts');
     expect(groups.map((g) => g.folder).sort()).toEqual(
-      Object.keys(TODAY).sort(),
+      [...new Set(REGISTERED_AUDIT_ACTIONS.map((a) => a.group))].sort(),
     );
     for (const { folder, group } of groups) expect(group).toBe(folder);
     // Each registered action under the group of the file that defines it.
@@ -277,7 +283,12 @@ describe('the registered audit actions', () => {
   });
 
   it('gives the audit log the same catalogue, in the same order', () => {
-    expect([...AUDIT_ACTIONS]).toEqual(CATALOGUE);
+    expect(AUDIT_ACTIONS.filter((a) => CATALOGUE.includes(a))).toEqual(
+      CATALOGUE,
+    );
+    expect([...AUDIT_ACTIONS]).toEqual(
+      REGISTERED_AUDIT_ACTIONS.map((a) => a.action).sort(),
+    );
   });
 
   it('keeps the actions literal, so recording one nobody registered does not compile', () => {

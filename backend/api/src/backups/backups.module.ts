@@ -19,6 +19,7 @@ import {
   SystemBackupClock,
 } from './core/backup-clock.js';
 import { BackupKeyMaker, BackupStore } from './core/backup-ports.js';
+import { BackupRecipientHandler } from './core/backup-recipient-handler.js';
 import { AgeBackupKeys } from './repos/age-backup-keys.js';
 import { DrizzleBackupStore } from './repos/drizzle-backup-store.js';
 
@@ -32,6 +33,8 @@ import { DrizzleBackupStore } from './repos/drizzle-backup-store.js';
   imports: [AuditModule],
   controllers: [BackupsController],
   providers: [
+    // Who hears of the backups' notification kinds (#985).
+    BackupRecipientHandler,
     GetBackupSettingsAction,
     UpdateBackupSettingsAction,
     CreateBackupKeyAction,

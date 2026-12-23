@@ -81,6 +81,17 @@
           "command": "node scripts/openapi-delivery.mjs"
         }
       },
+      "update-output-files": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "cache": false,
+        "options": {
+          "cwd": "backend/api",
+          "command": "vitest run tests/release-output-files.e2e.spec.ts --update"
+        }
+      },
       "check-content": {
         "executor": "nx:run-commands",
         "dependsOn": [
@@ -159,6 +170,9 @@
     "@openfolia/content-model": "workspace:*",
     "@openfolia/content-repo": "workspace:*",
     "@openfolia/dita": "workspace:*",
+    "@openfolia/docx": "workspace:*",
+    "@openfolia/iirds": "workspace:*",
+    "@openfolia/project-config": "workspace:*",
     "@openfolia/render-html": "workspace:*",
     "@openfolia/render-typst": "workspace:*",
     "@openfolia/theme": "workspace:*",

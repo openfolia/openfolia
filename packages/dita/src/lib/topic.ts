@@ -1,7 +1,6 @@
 import {
   type Block,
   type Condition,
-  type DitaMapping,
   type Inline,
   isLinkHref,
   type Item,
@@ -13,7 +12,6 @@ import {
   MAX_TABLE_COLUMNS,
   type Module,
   normalizeInline,
-  type ProjectConfig,
   type SafetySeverity,
   type Section,
   type TableCell,
@@ -23,6 +21,10 @@ import {
   type Xref,
 } from '@openfolia/content-model';
 import type { XmlElement, XmlNode } from '@openfolia/xml';
+import type {
+  DitaMapping,
+  DitaProjectConfig as ProjectConfig,
+} from './mapping.js';
 import {
   baseOf,
   BASE,

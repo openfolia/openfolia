@@ -39,8 +39,8 @@ import { RenderHtmlRenderer } from './repos/render-html.renderer.js';
     { provide: HtmlRenderer, useClass: RenderHtmlRenderer },
     { provide: PreviewFiles, useClass: PackagePreviewFiles },
   ],
-  // For the stable addresses (#450): a release's manual as the same page; for the iiRDS
-  // export (#431): a release's modules as HTML topics.
+  // For the stable addresses (#450): a release's manual as the same page; for the package
+  // exports (#431): a release's modules as HTML topics.
   exports: [PreviewManualAction, PreviewResponder, PreviewFiles, HtmlRenderer],
 })
 export class PreviewModule {}

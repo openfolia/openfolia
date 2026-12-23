@@ -10,7 +10,8 @@
 // match what the controllers and Zod schemas of the current checkout produce.
 import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -24,6 +25,7 @@ const { createSampleRepo } = await import(
   url(join(root, 'packages/content-repo/dist/testing.js'))
 );
 const sample = createSampleRepo();
+const blobRoot = mkdtempSync(join(tmpdir(), 'generate-api-types-blobs-'));
 
 // The API connects to Postgres on boot: give it an in-memory PGlite (the
 // API's test dependency) on a loopback socket, migrated as the server starts
@@ -50,6 +52,10 @@ Object.assign(process.env, {
   // A throwaway key, so no key file is made, never a checkout's own.
   CCMS_SECRET_KEY: randomBytes(32).toString('base64'),
   CCMS_WEBHOOKS_SECRET_KEY: '',
+  // The app's own settings, never the checkout's local ones (which Nx hands its tasks, when there
+  // are any): a fresh checkout has none.
+  CCMS_BLOB_DRIVER: 'fs',
+  CCMS_BLOB_FS_ROOT: blobRoot,
   PORT: '0',
 });
 
@@ -78,6 +84,7 @@ try {
   await database.stop();
   await pglite.close();
   rmSync(sample.dir, { recursive: true, force: true });
+  rmSync(blobRoot, { recursive: true, force: true });
 }
 
 const { default: openapiTS, astToString } = await import('openapi-typescript');

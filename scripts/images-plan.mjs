@@ -11,39 +11,34 @@
 // image, the MCP server and the editor.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+// Imported, not read from a path: the docs site's bundler takes this module in too.
+import imageData from './images.json' with { type: 'json' };
+
+/** The images, from `scripts/images.json` (each image's folder, Nx projects and why). */
+const IMAGE_LIST = imageData.images;
 
 /**
  * Every image the workflow builds and pushes, with the Nx projects it is built from: it is affected
- * when any of them is. `backup` is the API image plus the Postgres client (the Dockerfile, target
- * `backup`), so whatever rebuilds the API rebuilds it; its own part of the build lives in the
- * Dockerfile and deploy/, which REBUILD_ALL covers. `embedder` is the local embedding worker
- * (deploy/compose.embedder.yaml, #532); `portal` the reader portal (#819), which also renders
- * with render-html and content-model, so Nx rebuilds it with them; `sandbox` the public sandbox
- * (#827): the API, the editor and the embedded database in one image, with the demo's state baked
- * in (scripts/demo/, IMAGE_FILES); `sandbox-launcher` the public demo's launcher and agent (#828);
- * `demo-portal` the demo's shared portal, built from the baked state with the portal (#828).
+ * when any of them is (`scripts/images.json`).
  */
-export const IMAGE_PROJECTS = Object.freeze({
-  api: ['api'],
-  backup: ['api'],
-  editor: ['editor'],
-  embedder: ['embedder'],
-  mcp: ['mcp'],
-  portal: ['portal'],
-  sandbox: ['api', 'editor', 'sandbox'],
-  'sandbox-launcher': ['sandbox-launcher'],
-  'demo-portal': ['api', 'sandbox', 'portal'],
-});
+export const IMAGE_PROJECTS = Object.freeze(
+  Object.fromEntries(
+    IMAGE_LIST.map((image) => [image.name, Object.freeze([...image.projects])]),
+  ),
+);
 
 /**
  * Files of no image's Nx project that one image is built from: a change to one rebuilds that
- * image. The sandbox bakes the demo's state with scripts/demo/ (the workflow project, which no
- * other image needs), and the demo portal is built from it (scripts/demo/portal.mjs).
+ * image (`files` in `scripts/images.json`).
  */
-export const IMAGE_FILES = Object.freeze({
-  sandbox: /^scripts\/demo\//,
-  'demo-portal': /^scripts\/demo\//,
-});
+export const IMAGE_FILES = Object.freeze(
+  Object.fromEntries(
+    IMAGE_LIST.filter((image) => image.files !== undefined).map((image) => [
+      image.name,
+      new RegExp(image.files),
+    ]),
+  ),
+);
 
 export const IMAGES = Object.freeze(Object.keys(IMAGE_PROJECTS));
 
@@ -52,7 +47,7 @@ export const IMAGES = Object.freeze(Object.keys(IMAGE_PROJECTS));
  * them rebuilds every image.
  */
 export const REBUILD_ALL =
-  /^(Dockerfile|\.dockerignore|deploy\/|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.github\/workflows\/images\.yml|scripts\/images-plan\.mjs)/;
+  /^(Dockerfile|\.dockerignore|deploy\/|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.github\/workflows\/images\.yml|scripts\/images-plan\.mjs|scripts\/images\.json)/;
 
 /**
  * The affected and the unaffected images. `changedFiles` is null when there is nothing to

@@ -1,7 +1,9 @@
 # Merging
 
 Only you merge; a subagent's merge is refused by the guard. One PR at a time, after a clean
-round, every step run by you in the PR's slot. You never change the PR's code: anything that
+round, every step run by you in the PR's slot except `pnpm merge:pr` itself, which runs only in
+the main checkout, on the PR's base (a slot's copy of it is the PR's own, so it refuses one).
+You never change the PR's code: anything that
 needs a change goes back to a new `implement` agent on the same branch, with the output; fixing
 it and re-running its own `/code-review` loop on the fix diff counts as another round (same
 escalation thresholds as `models.md` and `prompts/implement.md`).
@@ -26,11 +28,15 @@ escalation thresholds as `models.md` and `prompts/implement.md`).
 3. **Check:** `pnpm check`. Red (a conflict, a failed check): back to `implement`, as above.
 4. **Merge:** only the reviewed head plus a clean merge of the freshly fetched base (no conflict
    resolved by hand) may merge; a conflict that needs resolving goes back to `implement`, which
-   fixes it and reviews the fix diff itself before you merge. Push the merged head, then
-   `pnpm merge:pr <pr> --reviewed <that SHA>` (`--dry-run` first): it repeats the checks
+   fixes it and reviews the fix diff itself before you merge. Push the merged head, then, in
+   the main checkout, `pnpm merge:pr <pr> --reviewed <that SHA>` (`--dry-run` first; where
+   `mergeCheckRun` names a check run, wait for its run on the pushed head): it repeats the checks
    above that only read, then `gh pr merge --merge --match-head-commit`, deletes the branch on
    GitHub, sets the board, removes the slot (`pnpm slot remove factory-<issue>`) and prints
-   the note for the running agents.
+   the note for the running agents. A held comment of the shared login is answered only by a
+   reply naming a fix commit ("fixed in <sha>", checked with git) or by the person's own
+   `--accept <URL> "<reason>"`, which you never run: ask the person (`docs/agent-rules.md`,
+   "One login for everyone").
 
 ## After every merge
 

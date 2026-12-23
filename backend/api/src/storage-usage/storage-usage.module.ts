@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { KeptBlobsModule } from '../assets/kept-blobs.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import type { Env } from '../config/env.js';
 import { StorageRecounter } from './api/storage-recounter.js';
@@ -28,7 +29,7 @@ import { LocalInstanceSizes } from './repos/local-instance-sizes.js';
  */
 @Global()
 @Module({
-  imports: [AuditModule],
+  imports: [AuditModule, KeptBlobsModule],
   controllers: [StorageUsageController],
   providers: [
     GetStorageUsageAction,

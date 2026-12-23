@@ -45,7 +45,7 @@ It copies the kit's files over your repository's copies, writes `kit.config.json
 default when there is none (never overwrites it), merges the guard's hooks and the kit's
 permissions into `.claude/settings.json` (your own hooks and settings stay), adds the kit's
 package.json scripts you lack (it names any you have with another command and leaves them), adds
-the `.gitignore` lines the kit's local state needs, and writes a starter `docs/agent-rules.md`
+the `.gitignore` lines the kit's local state needs, and writes a first `docs/agent-rules.md`
 when there is none. Then fill in the config file, fill in `docs/agent-rules.md`, review the diff
 and commit. To update, run it again: it changes only the kit's own files.
 
@@ -58,15 +58,16 @@ and commit. To update, run it again: it changes only the kit's own files.
 value of the wrong shape stops the scripts with what is wrong. The guard hooks read it too, and
 fall back to the defaults when it can't be used, so a typo never switches the guard off.
 
-| Key                    | Default                              | What reads it                                                                                                                                           |
-| ---------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mainBranch`           | `"main"`                             | The guard (no subagent pushes it, nor any `sprint-*`), the default base of slots, `review:diff` and `sync:main`.                                        |
-| `ownPort`              | `3100`                               | The person's own server's port: slots never take it and get the 100 after it.                                                                           |
-| `check`                | one run: `test lint typecheck build` | `pnpm check` / `check:changed`: the Nx runs, in order (below).                                                                                          |
-| `slot.setup`           | `null`                               | A command (a list of words) `slot create` runs in the new worktree after the install: its `.env.local`, sample data.                                    |
-| `slot.brief`           | `[]`                                 | Lines added to the slot brief (how to start the project's server, its databases), with `{name}`, `{key}`, `{worktree}`, `{branch}`, `{port}` filled in. |
-| `slot.bucketScript`    | `null`                               | A script `slot remove` runs as `node <script> drop <worktree>` to delete the slot's storage bucket.                                                     |
-| `slot.databasesScript` | `null`                               | A script `slot remove` runs as `node <script> drop <name> --settings <worktree>/.env.local` (and `slot prune-databases` as `… prune [--yes]`).          |
+| Key                    | Default                              | What reads it                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mainBranch`           | `"main"`                             | The guard (no subagent pushes it, nor any `sprint-*`), the default base of slots, `review:diff` and `sync:main`.                                                                                                                                                                                                                                                                                                                                                            |
+| `ownPort`              | `3100`                               | The person's own server's port: slots never take it and get the 100 after it.                                                                                                                                                                                                                                                                                                                                                                                               |
+| `mergeCheckRun`        | `null`                               | `merge:pr`: the CI check run (a job's name) that must be green on a PR's head before it merges; `null`, none. `--no-merge-check <reason>` merges without it, the reason in the merge commit. A PR that changes `.github/workflows/`, `.github/actions/` or `kit.config.json` is held too (its own run vouches for itself) until it is merged that way. The name is read from the base's `kit.config.json`, and `merge:pr` runs only in the main checkout, on the PR's base. |
+| `check`                | one run: `test lint typecheck build` | `pnpm check` / `check:changed`: the Nx runs, in order (below).                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `slot.setup`           | `null`                               | A command (a list of words) `slot create` runs in the new worktree after the install: its `.env.local`, sample data.                                                                                                                                                                                                                                                                                                                                                        |
+| `slot.brief`           | `[]`                                 | Lines added to the slot brief (how to start the project's server, its databases), with `{name}`, `{key}`, `{worktree}`, `{branch}`, `{port}` filled in.                                                                                                                                                                                                                                                                                                                     |
+| `slot.bucketScript`    | `null`                               | A script `slot remove` runs as `node <script> drop <worktree>` to delete the slot's storage bucket.                                                                                                                                                                                                                                                                                                                                                                         |
+| `slot.databasesScript` | `null`                               | A script `slot remove` runs as `node <script> drop <name> --settings <worktree>/.env.local` (and `slot prune-databases` as `… prune [--yes]`).                                                                                                                                                                                                                                                                                                                              |
 
 A `check` run is `{ "targets": [...], "output": "static-failures-only" | "static", "affectedEnv":
 "<PREFIX>" }`: `nx run-many|affected -t <targets>` with that output style; in affected mode a run
@@ -109,10 +110,16 @@ worktree holds can point it elsewhere).
    notes on the parallel agents. Set the issue to In progress on the board in the same step.
 3. **The agent** works only in its slot, runs its own review loop on `pnpm review:diff`'s file,
    runs `pnpm check`, opens the PR naming the SHA it checked, and reports.
-4. **Merge:** `pnpm merge:pr <N> --reviewed <SHA> --dry-run`, then without `--dry-run`. It holds
-   a PR with open review findings or a head that isn't the reviewed one, merges, deletes the
+4. **Merge:** in the main checkout, on the PR's base (it refuses a worktree or another branch),
+   `pnpm merge:pr <N> --reviewed <SHA> --dry-run`, then without `--dry-run`. It holds
+   a PR with open review findings, a head that isn't the reviewed one or one whose
+   `mergeCheckRun` isn't green, merges, deletes the
    branch, sets the board, removes the slot and runs `pnpm sync:main`; it prints the note for
    the running agents and the handover line. `--next auto` prepares the next PR's idle slot.
+   With one GitHub login for everyone, an own finding-like comment is answered by a reply
+   naming a later fix commit ("fixed in <sha>", checked with git), or by the person's own
+   `--accept <URL> "<reason>"` (confirmed in a macOS dialog), which the guard refuses to every tool call
+   (`docs/agent-rules.md`, "One login for everyone").
 5. **Keep state** in the handover file (`docs/handover-template.md`), so a new session picks up
    where the last stopped; the session-start hook points every new session at it.
 

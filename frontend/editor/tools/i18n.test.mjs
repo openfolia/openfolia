@@ -26,8 +26,10 @@ const CLIENT =
   'the editor’s API client sends what the API asks for (its media types, `X-Ccms-Request`), from its own origin';
 const DITA = 'a DITA package route: no editor screen reads one';
 const IIRDS = 'an iiRDS package route: no editor screen reads one';
-const IIRDS_REPORT =
-  'a warning in an iiRDS package’s report, not an error response; no editor screen reads one';
+// kit:techdoc
+const PACKAGE_REPORT =
+  'a warning in an export package’s report, not an error response; no editor screen reads one';
+// /kit:techdoc
 const IMPORTS =
   'the content import (`/imports`, `/importers`): no editor screen starts or reads one';
 const SCIM =
@@ -55,14 +57,14 @@ const EXEMPT = {
   'dita-package-too-large': DITA,
   'iirds-not-configured': IIRDS,
   'iirds-package-too-large': IIRDS,
-  'manual-empty': IIRDS_REPORT,
-  'missing-asset': IIRDS_REPORT,
-  'pdf-not-included': IIRDS_REPORT,
-  'unmapped-audience': IIRDS_REPORT,
-  'unmapped-facet': IIRDS_REPORT,
-  'unmapped-lifecycle-phase': IIRDS_REPORT,
-  'unmapped-module-type': IIRDS_REPORT,
-  'unmapped-variant-attribute': IIRDS_REPORT,
+  'manual-empty': PACKAGE_REPORT,
+  'missing-asset': PACKAGE_REPORT,
+  'pdf-not-included': PACKAGE_REPORT,
+  'unmapped-audience': PACKAGE_REPORT,
+  'unmapped-facet': PACKAGE_REPORT,
+  'unmapped-lifecycle-phase': PACKAGE_REPORT,
+  'unmapped-module-type': PACKAGE_REPORT,
+  'unmapped-variant-attribute': PACKAGE_REPORT,
   'import-expired': IMPORTS,
   'import-failed': IMPORTS,
   'import-not-applicable': IMPORTS,

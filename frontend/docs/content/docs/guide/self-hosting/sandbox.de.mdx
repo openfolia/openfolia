@@ -109,8 +109,10 @@ der Demo.
   Die Demo-Anmeldung einer Sandbox ist ein Admin.
 
 `deploy/compose.demo.yaml` führt den Launcher, seinen Agenten, das Portal und einen TLS-Proxy auf
-einem Server aus. Die Einstellungen (`CCMS_LAUNCHER_*`) stehen in `.env.example`, die Schritte in
-`deploy/README.md`, „The public demo“.
+einem Server aus. Außerdem lädt sie das Sandbox-Image und hält es mit einem ruhenden Container
+auf dem Server, damit ein nächtliches `docker image prune -a` oder `docker system prune -a` es
+nicht löscht, solange niemand die Demo ausprobiert. Die Einstellungen (`CCMS_LAUNCHER_*`) stehen
+in `.env.example`, die Schritte in `deploy/README.md`, „The public demo“.
 
 ### Was die Demo speichert
 

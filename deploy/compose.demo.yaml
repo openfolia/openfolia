@@ -1,6 +1,7 @@
 # The public demo (#828; deploy/README.md, "The public demo"): the launcher, its agent, the shared
-# portal and a TLS proxy in front, on one host. Each visitor gets a sandbox of their own (the
-# sandbox image, #827), which the agent starts on a network of its own.
+# portal, a TLS proxy in front and an idle container that keeps the sandbox image on the host
+# (#1016). Each visitor gets a sandbox of their own (the sandbox image, #827), which the agent
+# starts on a network of its own.
 #
 #   cd deploy
 #   docker compose -f compose.demo.yaml up -d
@@ -113,6 +114,29 @@ services:
       timeout: 3s
       retries: 3
     networks: [control]
+
+  # The sandbox image, which only the agent's sandboxes run, kept on the host (#1016): the agent
+  # never pulls it, so this idle container does. It runs (sleeps, no network, a few hundred KB)
+  # so the image is always in use: a nightly `docker image prune -a` or `docker system prune -a`
+  # leaves it alone while no visitor has a sandbox, and `docker compose pull` fetches it with the
+  # others (then `up -d`, which recreates it on the new image). Its image must stay the agent's
+  # CCMS_LAUNCHER_SANDBOX_IMAGE (compose-demo.test.ts).
+  sandbox-image:
+    <<: *hardening
+    image: ${OPENFOLIA_IMAGES:-openfolia}/sandbox:${OPENFOLIA_VERSION:-local}
+    entrypoint: ['/usr/bin/tini', '--', 'sleep', 'infinity']
+    command: []
+    network_mode: none
+    # The image's own check probes the sandbox's API and editor, which this container never runs.
+    # A check that always holds, never `disable`: Compose before 5.0.2 refuses `up --wait` for a
+    # container without one (as the Dockerfile's backup stage says).
+    healthcheck:
+      test: ['CMD', 'true']
+      interval: 1h
+      start_period: 10s
+      start_interval: 1s
+    mem_limit: 16m
+    pids_limit: 8
 
   portal:
     <<: *hardening

@@ -22,12 +22,19 @@ import {
 } from './core/actions/run-import.action.js';
 import { SweepImportsAction } from './core/actions/sweep-imports.action.js';
 import { BundleImporter } from './core/bundle-importer.js';
-import { DitaConversionSettings, DitaImporter } from './core/dita-importer.js';
+import { DitaImporter } from './core/dita-importer.js';
+import { DocxImporter } from './core/docx-importer.js';
 import { ImportSettings } from './core/import.js';
 import { ImportPipeline } from './core/import-pipeline.js';
 import { ImportStore } from './core/import-store.js';
 import { ImportUploads } from './core/import-uploads.js';
-import { type Importer, IMPORTERS, ImporterRegistry } from './core/importer.js';
+import {
+  ConversionSettings,
+  type Importer,
+  IMPORTERS,
+  ImporterRegistry,
+} from './core/importer.js';
+import { DrizzleImportBundles } from './repos/drizzle-import-bundles.js';
 import { DrizzleImportStore } from './repos/drizzle-import-store.js';
 
 /**
@@ -48,12 +55,11 @@ import { DrizzleImportStore } from './repos/drizzle-import-store.js';
   providers: [
     BundleImporter,
     DitaImporter,
+    DocxImporter,
     {
-      provide: DitaConversionSettings,
+      provide: ConversionSettings,
       inject: [ConfigService],
-      useFactory: (
-        config: ConfigService<Env, true>,
-      ): DitaConversionSettings => ({
+      useFactory: (config: ConfigService<Env, true>): ConversionSettings => ({
         maxMemoryMb: config.get('CCMS_IMPORT_CONVERT_MAX_MEMORY_MB', {
           infer: true,
         }),
@@ -67,11 +73,12 @@ import { DrizzleImportStore } from './repos/drizzle-import-store.js';
     },
     {
       provide: IMPORTERS,
-      inject: [BundleImporter, DitaImporter],
-      useFactory: (bundle: BundleImporter, dita: DitaImporter): Importer[] => [
-        bundle,
-        dita,
-      ],
+      inject: [BundleImporter, DitaImporter, DocxImporter],
+      useFactory: (
+        bundle: BundleImporter,
+        dita: DitaImporter,
+        docx: DocxImporter,
+      ): Importer[] => [bundle, dita, docx],
     },
     {
       provide: ImporterRegistry,
@@ -106,6 +113,8 @@ import { DrizzleImportStore } from './repos/drizzle-import-store.js';
       }),
     },
     { provide: ImportStore, useClass: DrizzleImportStore },
+    // The bundles it keeps, for the assets and the storage usage (`KeptBlobsLoader`).
+    DrizzleImportBundles,
     ImportPipeline,
     ImportUploads,
     ListImportersAction,

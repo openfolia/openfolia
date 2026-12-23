@@ -1,5 +1,8 @@
 # A deployment: Postgres, the API, its workers, the editor and the backups, with one command
-# (deploy/README.md); the MCP server and the reader portal as profiles (mcp, portal).
+# (deploy/README.md); the MCP server as a profile (mcp).
+# kit:techdoc
+# The reader portal as a profile too (portal).
+# /kit:techdoc
 #
 #   cd deploy
 #   docker compose up -d                                  # images from a registry (OPENFOLIA_IMAGES)
@@ -8,9 +11,9 @@
 # Settings come from the environment or from deploy/.env (Compose reads it for the ${...} below;
 # .env.example, "Container deployment", lists them). Any other API setting from .env.example goes
 # into deploy/api.env, which the API reads when it exists (a setting named under `environment:`
-# below wins over api.env, so set those in deploy/.env). Only the editor (and the API, the MCP
-# server and the portal) are published, on 127.0.0.1 by default: put a reverse proxy with TLS
-# in front.
+# below wins over api.env, so set those in deploy/.env). Only the editor (and the API and the MCP
+# server, and the portal where there is one) are published, on 127.0.0.1 by default: put a
+# reverse proxy with TLS in front.
 # This is not the local development file (../compose.yaml), which runs Postgres and S3 for
 # `pnpm nx run api:serve-local`.
 name: openfolia
@@ -231,6 +234,7 @@ services:
       - /tmp:mode=1777
     ports:
       - ${OPENFOLIA_BIND:-127.0.0.1}:${OPENFOLIA_MCP_PORT:-3200}:3200
+  # kit:techdoc
 
   # The reader portal (#819; deploy/README.md, "The static portal"): one audience's released
   # manuals, a site per language, served by Caddy. `docker compose --profile portal up -d`, or
@@ -272,12 +276,15 @@ services:
       - /tmp:mode=1777
     ports:
       - ${OPENFOLIA_BIND:-127.0.0.1}:${OPENFOLIA_PORTAL_PORT:-8090}:8080
+  # /kit:techdoc
 
 volumes:
   postgres:
   data:
+  # kit:techdoc
   # The portal's last good build: rebuilt from the API whenever it is lost.
   portal:
+  # /kit:techdoc
   # The backups (#529). Keep a copy off this host too: an S3 location, or a copy of this volume.
   backups:
   # A backup run's unencrypted parts while it runs; emptied at every start of the backup service.

@@ -38,5 +38,11 @@
     "GCC-exception-3.1",
     "LLVM-exception"
   ],
-  "exceptions": []
+  "exceptions": [
+    {
+      "package": "duck",
+      "licence": "BSD",
+      "reason": "Reviewed: its LICENSE file is the 2-clause BSD licence (allowed); the package.json only says \"BSD\". A dependency of mammoth, the Word import's parser (#1011)."
+    }
+  ]
 }

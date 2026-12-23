@@ -33,7 +33,7 @@ import { BlobStore, isSha256 } from '../../../blobs/core/blob-store.js';
 import { OpenSnapshotAction } from '../../../content/core/actions/open-snapshot.action.js';
 import type { ReadableContent } from '../../../content/core/readable-content.js';
 import { sniffImageType } from '../../../assets/core/sniff-image-type.js';
-import { mediaExtension } from '../../../iirds/core/iirds-package.js';
+import { mediaExtension } from '../../../base/core/media-extension.js';
 import {
   releaseAt,
   visibleIn,

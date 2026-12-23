@@ -18,18 +18,25 @@ interaktiven Referenz unter `/api/docs` Ihres OpenFolia.
 
 ## Was sie liefert
 
-| Routen                                                                               | Was                                                                                                                        |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `/config`, `/refs`                                                                   | Die Projektkonfiguration (Sprachen, Modultypen, Zielgruppen, Variantenmerkmale) und die Refs.                              |
-| `/modules`, `/modules/{lang}/{id}`                                                   | Einzelne Module, ihre Historie und Vergleiche.                                                                             |
-| `/manuals`, `/manuals/{id}`, `/manuals/{id}/variants/{variant}/{lang}`               | Anleitungen und die aufgelöste Anleitung: eine Variante und Sprache, die Module in Lesereihenfolge.                        |
-| `…/html`, `…/pdf`, `/modules/{lang}/{id}/preview`                                    | Die Darstellung des Servers, als HTML-Seite oder PDF.                                                                      |
-| `/assets/{hash}`, `/symbols/{id}`                                                    | Bilder und Anhänge über ihren Hash, Sicherheitssymbole.                                                                    |
-| `/releases`, `/releases/{id}`, `/releases/{id}/changes`, `/changelog`                | Veröffentlichungen, was jede geändert hat, das Änderungsprotokoll.                                                         |
-| `/releases/{id}/outputs`, `…/outputs/archive`, `…/iirds-packages`, `…/dita-packages` | Die Dateien einer Veröffentlichung und ihre [iiRDS](/de/guide/releases/iirds)- und [DITA](/de/guide/releases/dita)-Pakete. |
-| `/search`, `/chunks`, `/changes`                                                     | Suche, Chunks für das Retrieval, der Änderungs-Feed.                                                                       |
-| `/terms`, `/terms/export`                                                            | Die Terminologie.                                                                                                          |
-| `/d/…`, `/stable-addresses`                                                          | Die stabilen Adressen der Anleitungen und ihre QR-Codes.                                                                   |
+| Routen                                                                 | Was                                                                                                 |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `/config`, `/refs`                                                     | Die Projektkonfiguration (Sprachen, Modultypen, Zielgruppen, Variantenmerkmale) und die Refs.       |
+| `/modules`, `/modules/{lang}/{id}`                                     | Einzelne Module, ihre Historie und Vergleiche.                                                      |
+| `/manuals`, `/manuals/{id}`, `/manuals/{id}/variants/{variant}/{lang}` | Anleitungen und die aufgelöste Anleitung: eine Variante und Sprache, die Module in Lesereihenfolge. |
+| `…/html`, `…/pdf`, `/modules/{lang}/{id}/preview`                      | Die Darstellung des Servers, als HTML-Seite oder PDF.                                               |
+| `/assets/{hash}`, `/symbols/{id}`                                      | Bilder und Anhänge über ihren Hash, Sicherheitssymbole.                                             |
+| `/releases`, `/releases/{id}`, `/releases/{id}/changes`, `/changelog`  | Veröffentlichungen, was jede geändert hat, das Änderungsprotokoll.                                  |
+| `/releases/{id}/outputs`, `…/outputs/archive`                          | Die Dateien einer Veröffentlichung.                                                                 |
+| `/search`, `/chunks`, `/changes`                                       | Suche, Chunks für das Retrieval, der Änderungs-Feed.                                                |
+| `/terms`, `/terms/export`                                              | Die Terminologie.                                                                                   |
+| `/d/…`, `/stable-addresses`                                            | Die stabilen Adressen der Anleitungen und ihre QR-Codes.                                            |
+
+{/* kit:techdoc */}
+
+Die [iiRDS](/de/guide/releases/iirds)- und [DITA](/de/guide/releases/dita)-Pakete einer
+Veröffentlichung liegen unter `/releases/{id}/iirds-packages` und `/releases/{id}/dita-packages`.
+
+{/* /kit:techdoc */}
 
 Lesen Sie `GET /config`, statt Sprachen, Modultypen oder Varianten anzunehmen: Sie sind
 Konfiguration.

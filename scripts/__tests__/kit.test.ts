@@ -83,8 +83,24 @@ describe('the kit`s files', () => {
   });
 
   it('name nothing of this project: its name, its folders, its issue numbers', () => {
-    const own =
-      /openfolia|\bccms|backend\/|frontend\/|api:serve|api:setup|editor-e2e|pglite|typst|\(#\d+/i;
+    const own = new RegExp(
+      [
+        'openfolia',
+        // kit:never
+        // The working name, which a starter has not: its env prefix is a common word.
+        String.raw`\bccms`,
+        // /kit:never
+        'backend/',
+        'frontend/',
+        'api:serve',
+        'api:setup',
+        'editor-e2e',
+        'pglite',
+        'typst',
+        String.raw`\(#\d+`,
+      ].join('|'),
+      'i',
+    );
     const hits = files
       .filter((file) => !/\.(png|jpe?g|svg|ico)$/.test(file))
       .flatMap((file) =>
@@ -147,6 +163,8 @@ describe('kit.config.json', () => {
       ['{"mainBranch":"a/"}', /mainBranch must be a branch name/],
       ['{"mainBranch":"a.lock"}', /mainBranch must be a branch name/],
       ['{"ownPort":65500}', /ownPort/],
+      ['{"mergeCheckRun":""}', /mergeCheckRun/],
+      ['{"mergeCheckRun":"a\\nb"}', /mergeCheckRun/],
       ['{"handover":"x.md"}', /unknown key\(s\) handover/],
       ['{"check":[]}', /check/],
       ['{"check":[{"targets":["test"],"affectedEnv":"lower"}]}', /check/],

@@ -12,6 +12,7 @@
     "html-preview",
     "import-format",
     "dita-import",
+    "word-import",
     "connectors",
     "terminology-export"
   ]

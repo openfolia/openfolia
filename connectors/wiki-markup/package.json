@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@openfolia/content-model": "workspace:*",
+    "@openfolia/project-config": "workspace:*",
     "fflate": "0.8.2",
     "tslib": "^2.3.0",
     "yaml": "^2.9.0",

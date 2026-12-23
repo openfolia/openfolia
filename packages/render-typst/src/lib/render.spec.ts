@@ -1326,3 +1326,46 @@ describe('empty table cells', () => {
     expect(isPdf(compilePdf({ source }))).toBe(true);
   });
 });
+
+describe('a long table with a caption', () => {
+  it(
+    'breaks across pages as one without a caption does, never kept whole on one page and run past its foot',
+    { timeout: 60_000 },
+    () => {
+      const manual = resolve('small');
+      const rows = Array.from({ length: 120 }, (_, i) => ({
+        cells: [
+          { blocks: [para(`a${i}`, `Row ${i}`)] },
+          { blocks: [para(`b${i}`, 'Value')] },
+        ],
+      }));
+      const pages = (title?: string | null) => {
+        const table = {
+          type: 'table',
+          id: 't',
+          header: true,
+          columns: [{ width: 1 }, { width: 1 }],
+          rows,
+          ...(title ? { title: [text(title)] } : {}),
+        } as unknown as Block;
+        const source = renderTypst({
+          ...manual,
+          entries: [
+            {
+              kind: 'module',
+              module: 'm',
+              title: 'Tables',
+              lang: 'en',
+              blocks: title === null ? [] : [table],
+            },
+          ],
+        }).source;
+        return pageCount(compilePdf({ source }));
+      };
+      // 120 rows take three pages or more.
+      const uncaptioned = pages();
+      expect(uncaptioned).toBeGreaterThanOrEqual(pages(null) + 2);
+      expect(pages('Charging values')).toBe(uncaptioned);
+    },
+  );
+});

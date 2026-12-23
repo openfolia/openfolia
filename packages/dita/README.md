@@ -2,7 +2,7 @@
 
 The DITA import's converter (#432): a DITA 1.3 project, the files of its archive by path, as an
 import bundle in the documented format (`@openfolia/content-model`, "Import format"), for a target
-configuration and its DITA mapping (`dita` in `openfolia.yaml`, "DITA mapping" there). The API's `dita`
+configuration and its DITA mapping (`dita` in `openfolia.yaml`, "DITA mapping" below). The API's `dita`
 importer (`backend/api`, "Imports") runs it on an uploaded ZIP. The mapping table, the sources and
 what has no counterpart are in `docs/dita-import.md`.
 
@@ -46,6 +46,41 @@ const bundle = { files: bundleFiles(conversion) }; // import.json and assets/<sh
   `conref` (content references), `profiling` (filter attributes, DITAVAL), `topic` (a topic as a
   module), `map` (a map as a manual), `convert` (all of it, cross-references, files,
   translations), `ids`, `paths`, `elements`, `report`.
+
+## DITA mapping
+
+`dita` in `openfolia.yaml` (optional; `ditaMappingSchema`, `DitaMapping`, #432) says how the DITA import
+maps a DITA 1.3 project to the project's configuration. Keys are DITA names (`DitaName`: one token),
+values the project's own IDs:
+
+```yaml
+dita:
+  moduleTypes: { task: procedure } # topic type (root element) → module type
+  outputclasses: { howto: procedure } # an @outputclass token → module type; wins over moduleTypes
+  defaultModuleType: concept # any other topic; default: a type named like the topic type, else the first
+  profiling:
+    product: { variantAttribute: model, values: { gp2-basic: basic } } # values by the same IDs unless mapped
+    audience: { audience: { user: operator } } # values → audience levels
+  textKeys: { prodname: product-name } # an empty <ph keyref="prodname"/> → the text attribute
+  hazardSymbols: { hot-surface.svg: w017 } # a <hazardsymbol>'s file name or key → safety symbol
+  ditavalDefault: none # a DITAVAL file no map names: none (not applied, the default) or all (a variant of every manual)
+```
+
+Every map is optional, and without any, a profiling attribute named like a variant attribute maps
+to it and `audience` maps to the audience levels of the same IDs. A value naming nothing configured
+is never refused: `ditaMappingIssues(mapping, config)` lists it (`unknown-module-type`,
+`unknown-variant-attribute`, `unknown-variant-value`, `unknown-audience`,
+`unknown-text-attribute`, `unknown-safety-symbol`, with its `path` in `dita`), the import reports
+it and uses its default there, and `GET /config` shows them (`meta.ditaIssues`). `printConfig`
+writes the mapping canonically (empty maps and the default `ditavalDefault` left out). The names
+of the standard are lists too (`DITA_TOPIC_TYPES`, `DITA_FILTER_ATTRIBUTES`).
+
+The mapping is this package's section of the configuration (`ditaConfigSection`,
+`@openfolia/content-model`, "Config sections"), which `@openfolia/project-config` composes with the
+core's. `DitaProjectConfig` is the configuration with it, which the import and the export take.
+`@openfolia/dita/config` (`src/config.ts`) is the mapping and the section alone, without the import and
+the export (for the composition point and the browser). The tests read a configuration with this
+section alone (`src/testing/config.ts`): the composition point depends on this package.
 
 ## Export
 

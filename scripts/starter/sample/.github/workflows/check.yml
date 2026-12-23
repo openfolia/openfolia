@@ -1,0 +1,52 @@
+# The checks (CONTRIBUTING.md): `pnpm check` on every pull request and every merge to main, the
+# same run as on a laptop: test, lint, typecheck and build, every browser flow, the speed
+# criteria. `merge:pr` waits for this job (`check`, kit.config.json `mergeCheckRun`) on a pull
+# request's head. No secret and read-only permissions, so a pull request from a fork runs it too.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NX_DAEMON: 'false'
+  NX_NO_CLOUD: 'true'
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: the browser's system libraries
+        working-directory: frontend/editor-e2e
+        # The browser itself is the e2e target's own dependency (`browsers`); this asks apt (with
+        # sudo) for the libraries it needs on this runner.
+        run: pnpm exec playwright install-deps chromium
+      - run: pnpm check
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-flows
+          path: .local/editor-e2e/results
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7

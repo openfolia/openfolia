@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { parseConfig, printConfig } from '@openfolia/content-model';
+import { parseConfig, printConfig } from '@openfolia/project-config';
 import { GitWriter } from '@openfolia/content-repo';
 import { zipSync, type Zippable } from 'fflate';
 import type { Actor } from '../src/access/core/actor.js';

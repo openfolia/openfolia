@@ -1,3 +1,4 @@
+export * from './lib/mapping.js';
 export {
   bundleFiles,
   convertDita,

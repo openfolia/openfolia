@@ -48,15 +48,32 @@ export const PLACEHOLDERS = [
   'SIGNATURE_SHA256_EDITOR',
   'SIGNATURE_SHA256_BACKUP',
   'SIGNATURE_SHA256_MCP',
+  // kit:techdoc
   'SIGNATURE_SHA256_PORTAL',
+  // /kit:techdoc
   'SIGNER_IDENTITY',
   'SIGNER_ISSUER',
   'SIGNED_IMAGES',
   'SITE_URL',
+  'SERVICE_TOKEN_LENGTH',
 ];
 
+/**
+ * A service account token's length: the API's prefix, 16 hex, `_` and 64 hex
+ * (backend/api/src/access/core/service-token.ts).
+ */
+export const SERVICE_TOKEN_LENGTH = 'ccms_sat_'.length + 16 + 1 + 64;
+
 /** The images whose signature bundles the guide downloads, one placeholder each. */
-const SIGNED_IMAGES = ['api', 'editor', 'backup', 'mcp', 'portal'];
+const SIGNED_IMAGES = [
+  'api',
+  'editor',
+  'backup',
+  'mcp',
+  // kit:techdoc
+  'portal',
+  // /kit:techdoc
+];
 
 /** What the signature values read as when the release's images are not signed. */
 export const UNSIGNED = 'unsigned';
@@ -139,17 +156,27 @@ export function guideValues(settings, composeText, lang) {
     SIGNATURE_SHA256_EDITOR: bundleSum('editor'),
     SIGNATURE_SHA256_BACKUP: bundleSum('backup'),
     SIGNATURE_SHA256_MCP: bundleSum('mcp'),
+    // kit:techdoc
     SIGNATURE_SHA256_PORTAL: bundleSum('portal'),
+    // /kit:techdoc
     SIGNER_IDENTITY: signatures?.identity ?? unsigned,
     SIGNER_ISSUER: signatures?.issuer ?? unsigned,
     SIGNED_IMAGES: signedImages,
     SITE_URL: settings.siteUrl,
+    SERVICE_TOKEN_LENGTH: String(SERVICE_TOKEN_LENGTH),
   };
 }
 
-/** The template with every `%%NAME%%` filled in; an unknown or unfilled one throws. */
+/**
+ * The template with every `%%NAME%%` filled in; an unknown or unfilled one throws. Its kit
+ * markers (a line `# kit:<name>` or `# /kit:<name>`, CONTRIBUTING.md) are left out.
+ */
 export function renderAgentGuide(template, values) {
-  return template.replace(/%%([A-Z0-9_]+)%%/g, (match, name) => {
+  const text = template.replace(
+    /^[ \t]*#[ \t]*\/?kit:[a-z][a-z-]*[ \t]*\n/gm,
+    '',
+  );
+  return text.replace(/%%([A-Z0-9_]+)%%/g, (match, name) => {
     if (!PLACEHOLDERS.includes(name) || values[name] === undefined)
       throw new Error(`The agent guide names an unknown value ${match}`);
     return values[name];

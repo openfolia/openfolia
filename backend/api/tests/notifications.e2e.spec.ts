@@ -1,5 +1,5 @@
 import { type Module } from '@openfolia/content-model';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Actor, Scope } from '../src/access/core/actor.js';
 import type { Permission } from '../src/access/core/permissions.js';
 import { Seed, seedAccess } from '../src/access/repos/seed.js';
@@ -9,6 +9,7 @@ import { LockDocument } from '../src/change-sets/api/lock.resources.js';
 import { ModuleWorkingCopyDocument } from '../src/change-sets/api/working-copy.resources.js';
 import { NotificationsConsumer } from '../src/notifications/api/notifications-consumer.js';
 import { notificationEmails } from '../src/notifications/repos/notification-emails.tables.js';
+import { notifications } from '../src/notifications/repos/notifications.tables.js';
 import {
   MarkReadResultDocument,
   NotificationDocument,
@@ -33,6 +34,8 @@ const germanReviewer = user('german-reviewer', ['content.review'], {
   languages: ['de'],
 });
 const admin = user('sample-admin', ['admin.roles']);
+/** An author deactivated once their change set is returned (#1010). */
+const leaver = user('sample-leaver', ['content.edit']);
 const charging = { type: 'module', lang: 'en', moduleId: 'charging' } as const;
 
 let t: TestApp;
@@ -40,7 +43,7 @@ const errors = (body: unknown) => ErrorDocument.parse(body).errors;
 
 beforeAll(async () => {
   t = await createTestApp();
-  await seedUsers(author, reviewer, germanReviewer, admin);
+  await seedUsers(author, reviewer, germanReviewer, admin, leaver);
 });
 afterAll(() => t?.close());
 afterEach(async () => {
@@ -69,8 +72,11 @@ async function seedUsers(...actors: Actor[]) {
 const deliver = () => t.app.get(NotificationsConsumer).runOnce();
 
 /** A change set by `author` changing `charging` at a save point; its lock's ID. */
-async function changed(title: string): Promise<{ id: string; lockId: string }> {
-  t.actAs(author);
+async function changed(
+  title: string,
+  by: Actor = author,
+): Promise<{ id: string; lockId: string }> {
+  t.actAs(by);
   const created = await t
     .post('/change-sets')
     .send(
@@ -170,6 +176,32 @@ describe('notifications', () => {
     expect(again?.events).toBeGreaterThan(0);
     expect(again?.stored).toBe(0);
     expect(ofChangeSet(await inbox(author), id)).toEqual(['change-set.return']);
+  });
+
+  it('tell no author deactivated before the return was delivered (#1010)', async () => {
+    const { id } = await changed('Left meanwhile', leaver);
+    expect((await transition(leaver, id, 'submit')).status).toBe(200);
+    expect((await transition(reviewer, id, 'return')).status).toBe(200);
+    t.actAs(admin);
+    expect((await t.post(`/users/${leaver.id}/deactivate`)).status).toBe(200);
+    await deliver();
+    const told = await t.database.db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.recipientId, leaver.id));
+    expect(told).toEqual([]);
+    expect(
+      await t.database.db
+        .select()
+        .from(notificationEmails)
+        .where(eq(notificationEmails.recipientId, leaver.id)),
+    ).toEqual([]);
+    // Reactivated, they hear of what comes after, as anyone does.
+    expect((await t.post(`/users/${leaver.id}/reactivate`)).status).toBe(200);
+    expect((await transition(leaver, id, 'submit')).status).toBe(200);
+    expect((await transition(reviewer, id, 'return')).status).toBe(200);
+    await deliver();
+    expect(ofChangeSet(await inbox(leaver), id)).toEqual(['change-set.return']);
   });
 
   it('tell a lock’s holder an admin broke it', async () => {

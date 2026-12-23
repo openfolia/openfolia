@@ -5,7 +5,7 @@ import {
   type OfflinePageInput,
   OfflineSite,
   type OfflineSiteFile,
-} from '../../src/releases/core/offline-package.js';
+} from '../../src/preview/core/offline-package.js';
 import {
   type HtmlFragment,
   HtmlRenderer,

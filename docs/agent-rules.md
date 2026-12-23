@@ -273,8 +273,9 @@ security review.
   words: policy, bypass, IDOR, leak, token, traversal, race/TOCTOU, DoS, rate limit,
   enumeration, CORS, SSRF, deserialization, sandbox, escape, unsafe, …; or a finding's shape: a
   severity label from Low to Critical, "anyone", "never checks", a missing role check, "do not
-  merge", "blocker", data loss). A held comment is answered by a later comment from another
-  author that links its URL and says it is fixed or doesn't apply, in one of these words:
+  merge", "blocker", data loss). A held comment of another author is answered by a later
+  comment that links its URL and says it is fixed or doesn't apply (one of your own only by
+  a fix commit or the person: "One login for everyone" below), in one of these words:
   "fixed in <sha>", "resolved in <sha>" (a 7–40 character hex SHA with a letter in it), "fixed
   by <sha | #PR | URL>", "not applicable", "doesn't apply", "false positive" or "by design"
   ("<url> fixed in 3f9e2a1c", "<url> false positive: the route is behind the token guard"); a
@@ -285,6 +286,73 @@ security review.
   until its author approves. merge:pr reads all of it again right before it merges. Keep your
   own PR comments free of findings and your replies free of finding words: a security note you
   post yourself holds the merge too.
+- **One login for everyone.** The agents, the coordinator, the background hook and the person
+  all post under one GitHub login, so no one else exists to answer an own comment that reads
+  like a finding, and editing it into a note is self-dealing an agent never does. Two ways
+  out: a fix commit pushed to the PR after the comment, then a reply (from that same login)
+  that links it and says "fixed in <sha>". merge:pr asks git, for every SHA it names, that it
+  is one of the PR's own commits (on the head's first-parent line back to the base, so neither
+  a base commit nor one a merge brought in), that it comes after the comment in the PR's
+  commit order (it and every commit after it on that line dated after the comment in the PR's
+  commit list on GitHub: a commit's own timestamp can be set freely, so an earlier commit
+  dated into the future doesn't count), and that it changes a file of its own (an empty commit
+  or a merge that only brings in the base's changes doesn't), one the comment names if it
+  names any (backticked, or a path like `x/y.ts`; a name or folder matches too). Whatever git
+  or GitHub can't confirm is no fix. That proves a later commit touched the right files, not
+  that it fixes anything, so the review loop still judges the fix; "doesn't apply", "by
+  design" and the like from that login answer nothing. Or the person
+  accepts it: `pnpm merge:pr <N> --reviewed <SHA> --accept <comment URL> "<reason>"`
+  (repeatable), typed by the person, as `! pnpm merge:pr …` in the Claude Code prompt or in their
+  own terminal (a `!` command is no tool call, so no PreToolUse hook sees it). It treats exactly
+  those held comments of the shared login as answered for that run only, and before the merge
+  it asks in a macOS dialog (osascript) naming the PR, each comment as it read it and the
+  reason, with "Cancel" as the default button (also on Escape): it goes on only on "Accept".
+  Off macOS, or when no dialog can be shown, it refuses. Then it posts one record comment on
+  the PR ("Accepted by the person: <reason> (<URL>)") and merges. Nothing persists, so no text
+  in a comment ever answers anything. When the merge then fails, it posts right after the
+  record that nothing was merged ("Not merged: …"); the record left is accepted the same way
+  on the next run.
+- **What the guard does for --accept, honestly.** It refuses `--accept` to every Bash tool
+  call, the coordinator's included: any command that runs something and names merge:pr and
+  the `--accept` option as its own word (nested strings, variables and `$'…'` decoded the bash
+  way and the zsh way; on a line of plain words, paths, names and options, a slot named
+  merge-accept or `-t accept` is no option; on a line with any other word, with a space, a
+  quote or a `+` in it, any accept counts, since code can build the option from pieces), runs or loads a script file or package script that names
+  merge:pr with the word accept in it or on the line (the package.json of the directory `-C`,
+  `--dir`, `--prefix` or `--cwd` names before the script, or pnpm's workspace root for `-w`).
+  A package script it can't pin to one package.json is refused rather than parsed further:
+  one picked by `--filter`, `-r`,
+  `--workspace`, `pnpm recursive|multi|m` or yarn `workspace`/`workspaces`; an option before
+  the script name it doesn't know exactly (an abbreviation too); a directory or workspace
+  option after the name (before `--`), and for npm any option after the name it doesn't know
+  as a flag; a package manager's settings in front (`npm_config_*`, `PNPM_*`, `YARN_*`,
+  `BUN_*`, `--userconfig`); sudo, doas, a wrapper's change of directory or any env option
+  but `-u` in front (`env -iC`); and a line that also exports a package manager's setting
+  (`export`, `declare -x`, `typeset -x` of one, or of a name built with `$`), runs `set` with
+  `-a`, `-k`, `-o allexport` or `-o keyword` (in zsh's spellings too, and `setopt`), or runs `source`/`.` (`export CI=1` and
+  `set -euo pipefail` pass). It also refuses a command that runs merge:pr
+  beside a pseudo-terminal tool (script, expect, unbuffer, socat, tmux, screen, a pty
+  module), runs a merge-pr-named file that isn't the repository's own, a merge:pr whose words
+  it can't read (`$`, a backtick, a backslash, a glob, xargs), a package runner with an option
+  it can't read before its command (`npx --odd x …`), or an assignment in front that makes an
+  interpreter load code (RUBYOPT, PERL5OPT, PYTHONPATH, PYTHONSTARTUP, NODE_PATH, LD_PRELOAD,
+  DYLD_*, …; on a line naming merge:pr or `--accept`, any `*OPT*`, `*PATH*` or `*STARTUP*`
+  one, except exactly the coordinator's `PLAYWRIGHT_BROWSERS_PATH`, `NX_DAEMON` and
+  `SKIP_POST_MERGE_CHECK`, whose value may start with `$HOME`). On any line, it refuses GUI
+  scripting, which could press the dialog: osascript and cliclick where a command may run
+  them; shortcuts, automator and swift there as the bare word, or by name as the command run
+  (`./bin/swift`; a `shortcuts/` folder as an argument is no tool); and `System Events`,
+  `shortcuts run`, automator, Quartz events and event taps (`CGEvent…`) and the accessibility
+  API (`AXUIElement…`) in the command or a file it runs; and running a file
+  too big for it to read or scan (or a package script whose package.json it can't read in full
+  or parse). `git commit` runs hooks, so a `-m` message that names
+  merge:pr and `--accept` is refused too: write it to a file and use `-F`. On one machine with one
+  account, a determined agent with a shell can still imitate anything the person can do
+  locally (a name built at run time, a chain of wrappers, a shell comment hiding a line, a
+  startup file written now and run later). The guard and the dialog stop accidental and
+  talked-into bypasses; they are not a hard boundary. The record comment makes every
+  acceptance visible on the PR, and merging on GitHub's web page stays the person's own way
+  out. An agent asks the person; it never offers to run it.
 - Fix every finding it raises, or state in the PR exactly why it doesn't apply (a design
   decision it missed, a control that already exists elsewhere: name it). Never silently drop
   a finding.
@@ -345,7 +413,8 @@ worktree" means the directory the command's `cd` (or `git -C`) lands in is under
   mutations are refused. The coordinator (in a factory run, the lead) merges, one PR at a time,
   after the review loop.
 - **No coordinator scripts:** `pnpm merge:pr` and `pnpm sync:main` (however they are run) are
-  refused.
+  refused, and merge:pr's `--accept` is refused to every session (it is the person's: "One
+  login for everyone" above).
 - **The main checkout's git:** outside a worktree, git only reads (`status`, `log`, `show`,
   `diff`, `rev-parse`, `fetch`, a `branch` list, `worktree list`, …). Everything that changes
   the working tree, the index or a ref (`commit`, `add`, `reset`, `rebase`, `checkout`,

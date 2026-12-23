@@ -7,10 +7,14 @@
 #   docker build --target mcp    -t openfolia/mcp:local .
 #   docker build --target backup -t openfolia/backup:local .
 #   docker build --target embedder -t openfolia/embedder:local .
+# kit:techdoc
 #   docker build --target portal -t openfolia/portal:local .
+# /kit:techdoc
+# kit:never
 #   docker build --target sandbox -t openfolia/sandbox:local .
 #   docker build --target sandbox-launcher -t openfolia/sandbox-launcher:local .
 #   docker build --target demo-portal -t openfolia/demo-portal:local .
+# /kit:never
 #
 # Every image builds for linux/amd64 and linux/arm64 (the images workflow builds each natively).
 #
@@ -18,8 +22,10 @@
 
 ARG NODE_IMAGE=node:24.22.3-trixie-slim@sha256:af02d57b57719b9657a45199a79264a9437940cd55b3c7b3fc99615654f124a0
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.29.8-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+# kit:techdoc
 # The portal's web server (as deploy/docker/docs/Dockerfile's): only its binary is copied.
 ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+# /kit:techdoc
 
 # ---------------------------------------------------------------------------------------------
 # Dependencies and the build: the whole workspace, its dev dependencies included. Nothing of it
@@ -48,7 +54,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # in-memory Postgres (drizzle-orm's PGlite driver, never loaded by the server) and TypeScript
 # (@nestjs/swagger's build plugin).
 FROM workspace AS build-api
+# kit:never
 # The sandbox's embedded database (backend/sandbox) too: build-sandbox, below, takes it from here.
+# /kit:never
 RUN pnpm nx run-many -t build -p api mcp sandbox --output-style=static
 RUN node -e "const fs = require('node:fs'); const p = JSON.parse(fs.readFileSync('package.json', 'utf8')); delete p.dependencies; fs.writeFileSync('package.json', JSON.stringify(p, null, 2))" \
  && pnpm --filter=@openfolia/api deploy --prod --legacy /out/api \
@@ -85,6 +93,7 @@ RUN node -e "const fs = require('node:fs'); const p = JSON.parse(fs.readFileSync
 FROM workspace AS build-editor
 RUN pnpm nx run editor:build:production --output-style=static
 
+# kit:techdoc
 # The portal (frontend/portal, #819): it is built from the API at run time, so the image holds its
 # build (Astro, Pagefind, sharp) with the packages it renders with. `pnpm deploy` copies it with its
 # production dependencies; then it keeps only what a build runs (no tests, fixtures or browser
@@ -104,7 +113,9 @@ RUN node -e "const fs = require('node:fs'); const p = JSON.parse(fs.readFileSync
  && ln -s /tmp/portal/astro .astro \
  && ln -s /tmp/portal/astro-cache node_modules/.astro \
  && ln -s /tmp/portal/vite-cache node_modules/.vite
+# /kit:techdoc
 
+# kit:never
 # The sandbox image's own parts (#827): its embedded database (backend/sandbox) with its
 # production dependencies, and the demo's finished state in each language, baked here
 # (scripts/demo/bake.mjs: the API of build-api in demo mode on loopback ports, the demo content,
@@ -145,11 +156,14 @@ RUN cd /out/portal-app \
  && cd /src \
  && node scripts/demo/portal.mjs --state /out/sandbox-state/en --portal /out/portal-app --out /out/demo-portal \
  && test -f /out/demo-portal/index.html
+# /kit:never
 
+# kit:techdoc
 # Caddy's binary, without the file capability its image gives it (as deploy/docker/docs/Dockerfile
 # does): port 8080 needs none, and a file capability stops it where capabilities are dropped.
 FROM ${CADDY_IMAGE} AS caddy
 RUN setcap -r /usr/bin/caddy
+# /kit:techdoc
 
 # A test OpenID Connect provider (backend/api/scripts/mock-oidc.ts: no passwords, plain http) for
 # the self-host test (deploy/self-host-test.sh, deploy/smoke-oidc.yaml). Never pushed, never part
@@ -271,6 +285,7 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=120s --retries=3 \
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "dist/main.js"]
 
+# kit:techdoc
 # ---------------------------------------------------------------------------------------------
 # The reader portal (frontend/portal, #819; deploy/README.md, "The static portal"): Caddy serves
 # /app/portal/out/site on port 8080, and beside it scripts/serve.ts builds the portal from the API at
@@ -296,7 +311,9 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=900s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:8080/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/usr/local/bin/openfolia-portal-entrypoint"]
 CMD ["node", "scripts/serve.ts", "--", "caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+# /kit:techdoc
 
+# kit:never
 # ---------------------------------------------------------------------------------------------
 # The public sandbox (#827; deploy/README.md, "The sandbox image"): one visitor's OpenFolia in one
 # container, the API in a public sandbox (CCMS_PUBLIC_SANDBOX=on, demo mode), its embedded
@@ -384,6 +401,7 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
 CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+# /kit:never
 
 # ---------------------------------------------------------------------------------------------
 # The editor (frontend/editor): the static build behind nginx, which proxies /api to the API

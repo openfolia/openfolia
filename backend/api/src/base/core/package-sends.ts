@@ -3,7 +3,7 @@ import type { Actor } from '../../access/core/actor.js';
 import { TooManyRequestsError } from './errors.js';
 
 /**
- * How many files of one kind of package (iiRDS, DITA) are sent at once,
+ * How many files of one kind of package (an export's) are sent at once,
  * server-wide; past it 429 `rate-limited`. A plan too large to keep is held
  * by each download until it ends, so this bounds what slow downloads hold.
  */
@@ -12,13 +12,14 @@ export const PACKAGE_SENDS_AT_ONCE = 4;
 /** The most of those turns one reader may hold: one is always left for someone else. */
 export const MAX_PACKAGE_SENDS_PER_ACTOR = PACKAGE_SENDS_AT_ONCE - 1;
 
-/** `CCMS_PACKAGE_SEND_IDLE_TIMEOUT_MS`'s default: a minute without a byte read. */
+// The defaults of the settings (`CCMS_PACKAGE_SEND_*`) of the components that send packages.
+/** The idle timeout's default: a minute without a byte read. */
 export const DEFAULT_SEND_IDLE_TIMEOUT_MS = 60_000;
-/** `CCMS_PACKAGE_SEND_TIMEOUT_MS`'s default: half an hour. */
+/** The send timeout's default: half an hour. */
 export const DEFAULT_SEND_TIMEOUT_MS = 30 * 60_000;
-/** `CCMS_PACKAGE_SENDS_PER_ACTOR`'s default: one at a time. */
+/** The sends one reader may hold, by default: one at a time. */
 export const DEFAULT_SENDS_PER_ACTOR = 1;
-/** `CCMS_PACKAGE_SEND_MIN_BYTES_PER_SECOND`'s default: 16 KiB a second on average. */
+/** The slowest average reading by default: 16 KiB a second. */
 export const DEFAULT_SEND_MIN_BYTES_PER_SECOND = 16 * 1024;
 
 /** The most bytes handed on at once, so the timers follow what the client reads, not whole entries. */
@@ -72,7 +73,7 @@ export class PackageSends {
 
   constructor(
     private readonly settings: PackageSendSettings,
-    /** What is sent, for messages: "DITA package". */
+    /** What is sent, for messages: the export's package name. */
     private readonly what: string,
   ) {
     this.perActor = Math.max(

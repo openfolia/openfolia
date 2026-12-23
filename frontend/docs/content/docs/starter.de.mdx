@@ -1,0 +1,127 @@
+---
+title: 'Auf einem Starter aufbauen'
+description: 'Von pnpm starter:build bis zur ersten eigenen Komponente, mit dem Notes-Beispiel als Karte.'
+---
+
+Ein Starter ist ein eigenes Repository, aus diesem erzeugt: die Plattform (Personen, Rollen,
+Anmeldung, das Audit-Protokoll, Benachrichtigungen, Webhooks, Jobs, Mail, Backups), der
+Git-Workflow (Überarbeitungen, Prüfung, Freigabe, Veröffentlichungen), das Dokumente-Kit, der
+Editor, die Komponentenbibliothek, die Doku-Site, die Agenten-Werkzeuge und das Deployment, ohne
+die Domäne der technischen Dokumentation. Er ist umbenannt, hat seine eigene CI und bringt eine
+kleine Beispielkomponente mit, **Notes**, die zeigt, wie eine eigene Komponente gebaut ist. Nichts
+verbindet ihn mit diesem Repository: Er gehört Ihnen ab dem ersten Commit.
+
+## Erzeugen
+
+Sie brauchen Node 24, pnpm 11 und einen Klon dieses Repositorys.
+
+```sh
+pnpm install
+pnpm starter:build ../acme-docs --name acme --env-prefix ACME
+```
+
+| Option                | Was sie festlegt                                                                               | Standard         |
+| --------------------- | ---------------------------------------------------------------------------------------------- | ---------------- |
+| `<out-folder>`        | wohin der Starter geschrieben wird: leer oder neu, außerhalb dieses Repositorys                | (Pflicht)        |
+| `--name <slug>`       | den Paket-Scope `@<slug>/*`, `<slug>.yaml`, den Anzeigenamen                                   | `starter`        |
+| `--env-prefix <NAME>` | die Einstellungen (`<NAME>_*`), die Header `X-<Name>-*`, die Datenbanknamen                    | `APP`            |
+| `--kits <liste>`      | die Kits; vorerst ist `core,documents` die eine unterstützte Auswahl                           | `core,documents` |
+| `--no-install`        | nach dem Schreiben und Prüfen aufhören: keine Installation, keine Basis-Migration, keine Typen | (aus)            |
+
+Der Befehl kopiert, was die Kits behalten, bindet das Notes-Beispiel ein, benennt um und prüft das
+Ergebnis: kein Name dieses Projekts, kein Pfad, Import oder Begriff eines weggelassenen Kits. Ein
+Fund hält ihn an und lässt den Ordner zum Nachsehen stehen. Danach installiert er den Starter,
+schreibt seine erste Datenbank-Migration (eine Basis seiner eigenen Komponenten) und erzeugt die
+generierten Dateien neu. Das dauert ein bis zwei Minuten. Ein Starter, der mit `--no-install`
+entsteht, ist nur zum Ansehen da: Er hat noch die Lock-Datei und die generierten Dateien dieses
+Repositorys und keine Datenbank-Migration. Bauen Sie ihn vor dem ersten Commit ohne die Option neu.
+
+Führen Sie vor einer Extraktion den Workflow `starter` dieses Repositorys von Hand aus (Actions,
+„starter“, Run workflow): Er baut den Standard-Starter und führt dessen `pnpm check` aus. Kein Pull
+Request startet ihn.
+
+## Der erste Lauf
+
+```sh
+cd ../acme-docs
+pnpm check
+```
+
+`pnpm check` führt aus, was die CI ausführt: Tests, Lint, Typprüfung und Build, jeden
+Browser-Ablauf und die Geschwindigkeitskriterien. Zum Ausprobieren starten Sie Postgres
+(`docker compose up -d`), dann `pnpm nx run api:setup-local`, `pnpm nx run api:serve-local` und in
+einem zweiten Terminal `pnpm nx serve editor`. Die Einstellungen stehen in `.env.example`, jede mit
+ihrem Zweck.
+
+## Auf GitHub stellen
+
+Committen Sie alles und pushen Sie es in ein neues Repository. Sein `.github/` ist bereit:
+
+- **`check.yml`** führt `pnpm check` bei jedem Pull Request und jedem Merge nach main aus. Es
+  braucht kein Secret. `pnpm merge:pr` wartet darauf: `kit.config.json` nennt es in
+  `mergeCheckRun`. Ein Pull Request führt seine eigene Kopie der Workflows aus, darum hält
+  `pnpm merge:pr` einen, der sie (oder `kit.config.json`) ändert, bis jemand die Änderung gelesen hat und ihn mit
+  `--no-merge-check "<Grund>"` mergt.
+- **`images.yml`** baut die Container-Images bei einem Pull Request und pusht sie bei einem Merge
+  nach main und bei einem Versions-Tag `vX.Y.Z` in Ihre GitHub Container Registry. Optional: Die Secrets
+  `DEPLOY_WEBHOOK_URL` und `DEPLOY_WEBHOOK_TOKEN` stellen eine Veröffentlichung bereit, die
+  Variable `SIGN_IMAGES` signiert ihre Images.
+- **`release.yml`** schreibt bei einem Tag `vX.Y.Z` die Notizen der Veröffentlichung und schlägt
+  ihren Changelog als Pull Request vor.
+
+## Notes, die Karte einer Komponente
+
+Notes sind kurze Notizen in reinem Text: Wer `notes.read` hat, liest sie, wer `notes.write` hat,
+schreibt sie, und wer eine Notiz verfasst hat, erfährt, wenn jemand anderes sie ändert. So klein
+es ist, zeigt es jeden Teil, den eine Komponente hat. `backend/api/README.md`, „The Notes sample:
+adding a component“, nennt jede Datei und wo sie registriert ist; `git grep -n -i notes` findet
+sie alle.
+
+| Teil                        | Wo in Notes                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| Aktionen, je ein `handle()` | `backend/api/src/notes/core/actions/`, getestet gegen `tests/fakes/fake-note-store.ts`    |
+| Ports und Adapter           | `core/note-store.ts`, `core/note-events.ts`; `repos/` (Drizzle, die Outbox)               |
+| Routen und Ressourcen       | `api/` (JSON:API, Zod-Schemas), getestet in `backend/api/tests/notes.e2e.spec.ts`         |
+| Tabelle                     | `repos/notes.tables.ts`, in der Basis-Migration                                           |
+| Einstellung                 | `notes.settings.ts`: der längste Text, den eine Notiz haben darf                          |
+| Berechtigungen              | `notes.permissions.ts`: `notes.read`, `notes.write`                                       |
+| Audit-Aktionen              | `notes.audit-actions.ts`: `note.create`, `note.edit`, `note.delete`                       |
+| Webhook-Ereignis            | `notes.webhook-events.ts`: `note.created`                                                 |
+| Benachrichtigung            | `notes.notification-kinds.ts`: `note.changed`, an die Person, die sie verfasst hat        |
+| Editor-Seite                | `frontend/editor/src/app/notes/`, ihr Ablauf in `frontend/editor-e2e/specs/notes.spec.ts` |
+| Benutzerhandbuch            | `frontend/docs/content/docs/guide/notes.mdx` und `notes.de.mdx`                           |
+
+## Eine eigene Komponente
+
+Angenommen, Ihr Produkt braucht **Aufgaben** (`tasks`). Bauen Sie sie so, wie Notes gebaut ist,
+Schritt für Schritt, und `pnpm check` ist nach jedem grün:
+
+1. **Die Domäne.** Legen Sie `backend/api/src/tasks/` an, mit den Aktionen in `core/actions/`, den
+   nötigen Ports in `core/` und je einem Fake in `tests/fakes/`. Jede Aktion bekommt einen
+   Unit-Test gegen das Fake. `core/` darf weder HTTP noch Git, die Datenbank oder die
+   Konfiguration importieren; Lint meldet es.
+2. **Die Tabelle.** Schreiben Sie `repos/tasks.tables.ts`, exportieren Sie sie aus
+   `tasks.schema.ts`, nehmen Sie sie in `src/database/schema.ts` und `COMPONENT_SCHEMAS` auf und
+   erzeugen Sie ihre Migration: `pnpm nx run api:db-generate -- --name tasks`.
+3. **Die Routen.** Der Controller und die JSON:API-Ressourcen in `api/`, jede Liste paginiert, ein
+   E2E-Test je Route. Das OpenAPI-Dokument entsteht daraus.
+4. **Die Register.** Das Modul in `src/app.module.ts` und `src/components.ts`; dann, soweit die
+   Komponente sie braucht, ihre Einstellungen (`src/settings.ts` und `.env.example`),
+   Berechtigungen (`src/permissions.ts`), Audit-Aktionen, Webhook-Ereignisse,
+   Benachrichtigungsarten und Fehlercodes (`error-codes.yaml`). Der Spec jedes Registers nennt, was
+   jede Komponente registriert: Ergänzen Sie Ihre.
+5. **Der Editor.** Ein Seitenordner in `frontend/editor/src/app/`, seine Route in `app.routes.ts`,
+   ein Navigationseintrag in `shell/nav.ts`, seine Texte in `src/i18n/en.json` und `de.json`,
+   gebaut aus den Komponenten in `frontend/ui`. Dazu ein Browser-Ablauf in
+   `frontend/editor-e2e/specs/`.
+6. **Die Doku.** Eine Seite im Benutzerhandbuch auf Englisch und Deutsch, eingetragen in `meta.json`
+   und `meta.de.json` des Handbuchs.
+7. **Der Pull Request.** `pnpm check`, dann ein Pull Request; `check.yml` führt dieselbe Prüfung
+   aus.
+
+## Wenn Notes ausgedient hat
+
+Behalten Sie Notes als Beispiel oder entfernen Sie es: Löschen Sie seine Ordner, Tests, die
+Editor-Seite, den Ablauf und die Doku-Seiten, entfernen Sie die Zeilen, die es nennen, in den
+Dateien, die `git grep -n -i notes` auflistet, und erzeugen Sie eine Migration, die seine Tabelle
+löscht.

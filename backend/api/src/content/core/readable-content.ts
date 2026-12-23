@@ -25,7 +25,6 @@ import {
   type ManifestEntry,
   type Module,
   type ModuleMeta,
-  type ProjectConfig,
   type ResolvedEntry,
   textIn,
   type TranslationRecord,
@@ -36,6 +35,7 @@ import {
   isTemplateTextFile,
   LEGACY_CONFIG_FILE_NAME,
 } from '@openfolia/content-model';
+import type { ProjectConfig } from '@openfolia/project-config';
 import type { Actor } from '../../access/core/actor.js';
 import {
   allows,
@@ -372,7 +372,7 @@ export class ReadableContent {
   /**
    * The text attributes a manual is resolved with (`resolve`): a derived manual's source's with
    * its own over them (#451), any other manual's own. For an output made from the manifest
-   * itself (the DITA export's keys). Values only, never modules: nothing to filter.
+   * itself (an export's keys). Values only, never modules: nothing to filter.
    */
   textAttributesOf(manifest: Manifest): Promise<Manifest['attributes']> {
     return this.#raw.textAttributes(manifest);

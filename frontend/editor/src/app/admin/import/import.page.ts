@@ -22,6 +22,7 @@ import {
   lucideClock,
   lucideExternalLink,
   lucideFileArchive,
+  lucideFileText,
   lucideLoaderCircle,
   lucideRefreshCw,
   lucideUpload,
@@ -59,7 +60,7 @@ import {
   oneOfParam,
 } from '../../view-state';
 import {
-  ACCEPTED_FILES,
+  acceptedFiles,
   applyPercent,
   bundleErrors,
   changeSetOf,
@@ -72,6 +73,7 @@ import {
   importErrorText,
   ITEM_RESULTS,
   looseNotes,
+  WORD_IMPORTER,
   megabytes,
   orderImporters,
   PHASE_TEXT,
@@ -80,6 +82,7 @@ import {
   type ImportDoc,
   type Importer,
 } from './import-model';
+import { ImportDroppedComponent } from './import-dropped.component';
 import { ImportItemsComponent } from './import-report.component';
 import { ImportUpload, type ImportForm } from './import-upload';
 import {
@@ -159,6 +162,7 @@ type Phase =
     ErrorStateComponent,
     SkeletonRowsComponent,
     GuardDirective,
+    ImportDroppedComponent,
     ImportItemsComponent,
     ImportOptionsComponent,
   ],
@@ -173,6 +177,7 @@ type Phase =
       lucideClock,
       lucideExternalLink,
       lucideFileArchive,
+      lucideFileText,
       lucideLoaderCircle,
       lucideRefreshCw,
       lucideUpload,
@@ -197,7 +202,7 @@ type Phase =
         class="sr-only"
         tabindex="-1"
         aria-hidden="true"
-        [accept]="accepted"
+        [accept]="accepted()"
         (change)="picked($event)"
       />
 
@@ -305,11 +310,11 @@ type Phase =
                 (drop)="dropped($event)"
               >
                 <ng-icon
-                  name="lucideFileArchive"
+                  [name]="fileIcon()"
                   class="text-muted-foreground size-5 shrink-0"
                   aria-hidden="true"
                 />
-                <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div class="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                   <span
                     class="font-medium break-words [overflow-wrap:anywhere]"
                     data-slot="file-name"
@@ -348,8 +353,11 @@ type Phase =
                   class="text-muted-foreground size-6"
                   aria-hidden="true"
                 />
-                <span class="font-medium">{{
-                  'editor.admin.import.file.title' | transloco
+                <span class="font-medium break-words">{{
+                  (word()
+                    ? 'editor.admin.import.file.titleWord'
+                    : 'editor.admin.import.file.title'
+                  ) | transloco
                 }}</span>
                 <span class="text-muted-foreground text-sm">{{
                   'editor.admin.import.file.choose' | transloco
@@ -359,7 +367,7 @@ type Phase =
                   type="file"
                   class="sr-only"
                   aria-describedby="import-file-limit"
-                  [accept]="accepted"
+                  [accept]="accepted()"
                   [disabled]="busy()"
                   (change)="picked($event)"
                 />
@@ -487,11 +495,15 @@ type Phase =
             [attr.aria-label]="'editor.admin.import.summary.label' | transloco"
           >
             <ng-icon
-              name="lucideFileArchive"
+              [name]="
+                a.importer === wordImporter
+                  ? 'lucideFileText'
+                  : 'lucideFileArchive'
+              "
               class="text-muted-foreground size-5 shrink-0"
               aria-hidden="true"
             />
-            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div class="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
               <span class="font-medium break-words [overflow-wrap:anywhere]">{{
                 a.fileName ??
                   ('editor.admin.import.summary.unnamed' | transloco)
@@ -857,6 +869,10 @@ type Phase =
               </div>
             </div>
 
+            @if (d.data.attributes.importer === wordImporter) {
+              <of-import-dropped [report]="report" />
+            }
+
             @if (bundleFindings().length > 0) {
               <section
                 class="border-border flex min-w-0 flex-col rounded-lg border"
@@ -989,7 +1005,7 @@ export class ImportPage {
   private readonly me = inject(MeService).me;
   private readonly personId = computed(() => this.me().id);
   protected readonly view = injectQueryState(IMPORT_SCREEN_PARAMS);
-  protected readonly accepted = ACCEPTED_FILES;
+  protected readonly wordImporter = WORD_IMPORTER;
   protected readonly documented = DOCUMENTED_IMPORTER;
   protected readonly phaseText = PHASE_TEXT;
 
@@ -1077,6 +1093,15 @@ export class ImportPage {
     return err ? importErrorText(err) : null;
   });
 
+  /** The Word importer is chosen: the file is a .docx, not a ZIP. */
+  protected readonly word = computed(() => this.importerId() === WORD_IMPORTER);
+  protected readonly accepted = computed(() =>
+    acceptedFiles(this.importerId()),
+  );
+  protected readonly fileIcon = computed(() =>
+    this.word() ? 'lucideFileText' : 'lucideFileArchive',
+  );
+
   /** Importing needs `content.edit` too (in some role), beside `admin.roles`. */
   private readonly noEdit = computed(
     () =>
@@ -1150,7 +1175,11 @@ export class ImportPage {
         code: i.code as string | null,
         text: i.message,
       })),
-      ...looseNotes(report).map((n) => ({
+      // A Word import lists its notes on their own (of-import-dropped).
+      ...(d.data.attributes.importer === WORD_IMPORTER
+        ? []
+        : looseNotes(report)
+      ).map((n) => ({
         severity: 'info' as const,
         label: 'editor.admin.import.bundle.note',
         code: null as string | null,
@@ -1484,7 +1513,7 @@ export class ImportPage {
         : null;
     } catch (error) {
       if (run !== this.runs) return null;
-      const text = importErrorText(toApiError(error));
+      const text = importErrorText(toApiError(error), this.importerId());
       this.fileError.set(text);
       // The setup shows the error where the file is.
       if (this.phase() !== 'setup') this.setupShown.set(true);

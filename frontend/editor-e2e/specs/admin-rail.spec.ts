@@ -25,7 +25,9 @@ const FULL_RAIL: readonly (readonly [string, readonly [string, string][]])[] = [
       ['Project settings', 'settings'],
       ['Variants', 'variants'],
       ['Page design', 'page-designs'],
+      // kit:techdoc
       ['Import', 'import'],
+      // /kit:techdoc
     ],
   ],
   ['Look', [['Branding', 'branding']]],

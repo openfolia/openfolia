@@ -3,9 +3,10 @@
 // coordinator's merge of one PR in one command (scripts/merge-pr-flow.mjs: checks, merge,
 // branch, board, slot, sync:main, the note for the running agents), stopping at the first
 // problem with what to do; with --next, then the local merge queue's preparation of the next
-// PR's idle slot (scripts/merge-pr-next.mjs; `--prepare <M>` runs only that). Run from the main
-// checkout or any worktree of it; it acts on the main checkout. Only the coordinator merges:
-// the PreToolUse guard refuses this command to every subagent.
+// PR's idle slot (scripts/merge-pr-next.mjs; `--prepare <M>` runs only that). Run it in the main
+// checkout, on the PR's base: it refuses a worktree (a slot's copy of it, and of the merge gate,
+// is its PR's) and another branch. Only the coordinator merges: the PreToolUse guard refuses
+// this command to every subagent.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, openSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +15,7 @@ import path from 'node:path';
 import { ghCli } from './gh-api.mjs';
 import { mergePr, prepareOnly } from './merge-pr-flow.mjs';
 import { processesIn, queueEnv } from './merge-pr-next.mjs';
-import { parseMergeArgs } from './merge-pr-plan.mjs';
+import { checkoutProblem, parseMergeArgs } from './merge-pr-plan.mjs';
 import { runGit } from './run-git.mjs';
 import { readSlots } from './slot-file.mjs';
 
@@ -23,18 +24,58 @@ if (options.error) {
   console.error(options.error);
   process.exit(2);
 }
+/**
+ * The person's confirmation of --accept, in a macOS dialog (a shell can't answer one without
+ * the screen control the person grants): "Accept" only on that exact button, "Cancel" on
+ * Cancel (the default button, also on Escape), null when there is no dialog (not macOS,
+ * osascript failing or timing out). The text goes in as an argument, never as script code.
+ */
+function confirmInDialog(text) {
+  if (process.platform !== 'darwin') return null;
+  const out = spawnSync(
+    'osascript',
+    [
+      '-e',
+      'on run argv',
+      '-e',
+      'display dialog (item 1 of argv) with title "merge:pr --accept" buttons {"Cancel", "Accept"} default button "Cancel" cancel button "Cancel" with icon caution',
+      '-e',
+      'end run',
+      text,
+    ],
+    { encoding: 'utf8', timeout: 10 * 60 * 1000 },
+  );
+  if (out.error || out.signal) return null;
+  if (out.status === 0)
+    return out.stdout.trim() === 'button returned:Accept' ? 'Accept' : null;
+  return /-128/.test(out.stderr ?? '') ? 'Cancel' : null;
+}
 
-const common = runGit(
-  ['rev-parse', '--path-format=absolute', '--git-common-dir'],
+const dirs = runGit(
+  ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'],
   {
     encoding: 'utf8',
   },
 );
-if (common.status !== 0) {
+if (dirs.status !== 0) {
   console.error('merge:pr: not inside a git repository.');
   process.exit(1);
 }
-const root = path.dirname(common.stdout.trim());
+const [gitDir, commonDir] = dirs.stdout
+  .trim()
+  .split('\n')
+  .map((dir) => realpathSync(dir));
+const root = path.dirname(commonDir);
+const where = checkoutProblem({
+  gitDir,
+  commonDir,
+  root,
+  codeRoot: realpathSync(path.dirname(import.meta.dirname)),
+});
+if (where) {
+  console.error(where);
+  process.exit(1);
+}
 /** The prefix of the temporary worktrees earlier merge:pr runs made: removed when left over. */
 const TEMP_PREFIX = 'merge-pr-';
 
@@ -115,6 +156,7 @@ const io = {
   },
   log: (line) => console.log(line),
   error: (line) => console.error(line),
+  confirm: confirmInDialog,
 };
 
 process.exit(

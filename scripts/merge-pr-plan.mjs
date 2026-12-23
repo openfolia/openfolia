@@ -8,10 +8,11 @@ const { mainBranch } = readKitConfig();
 
 /** The fields `gh pr view --json` reads. */
 export const PR_FIELDS =
-  'number,title,body,state,isDraft,mergeable,headRefOid,headRefName,baseRefName,closingIssuesReferences,isCrossRepository,comments,reviews,url,author';
+  'number,title,body,state,isDraft,mergeable,headRefOid,headRefName,baseRefName,closingIssuesReferences,isCrossRepository,comments,reviews,commits,url,author';
 
 const USAGE =
   'Usage: pnpm merge:pr <PR number> --reviewed <SHA> [--checked <SHA>] [--next <PR|auto>] [--dry-run]\n' +
+  '                      [--no-merge-check <reason>] [--accept <comment URL> <reason>]…\n' +
   '       pnpm merge:pr --prepare <PR number>\n' +
   '  --reviewed  the head commit the last clean /code-review and /security-review rounds read\n' +
   '  --checked   the commit the last `pnpm check` ran on (default: the one the PR body names)\n' +
@@ -19,6 +20,14 @@ const USAGE =
   '              merge the base into its idle slot and start its checks there; never pushes\n' +
   '  --prepare   only that preparation, for one PR (after a merge made elsewhere)\n' +
   '  --dry-run   run every check that only reads, then print the steps instead of running them\n' +
+  '  --no-merge-check <reason>\n' +
+  "              merge without the head's green check run (kit.config.json mergeCheckRun; an\n" +
+  '              emergency only); the reason goes into the merge commit\n' +
+  '  --accept <comment URL> <reason>\n' +
+  "              the person's own, repeatable: treat that held comment of the shared login as\n" +
+  '              answered for this run; one PR comment records each URL and reason before the\n' +
+  '              merge, once you press Accept in the macOS dialog it shows (macOS only). The\n' +
+  '              guard refuses it to every Claude tool call.\n' +
   'Run --dry-run first: it lists what changed since `pnpm check`, so you can ask for a re-run.\n' +
   'It holds a PR with an unresolved review thread; any comment or review summary by another\n' +
   'author (anyone but gh\'s own login and the PR\'s author) unless it is wholly a "no findings"\n' +
@@ -27,74 +36,230 @@ const USAGE =
   'its id) and says "fixed in <sha>", "resolved in <sha>", "fixed by <sha|#PR|URL>", "not\n' +
   'applicable", "doesn\'t apply", "false positive" or "by design", raising no finding itself (an\n' +
   'acknowledgement like "will fix" or "+1" answers nothing); and a review requesting changes\n' +
-  'until its author approves.';
+  'until its author approves. A comment of the shared login is also answered by a later one of\n' +
+  'its own that links it and says "fixed in <sha>" of one of the PR\'s own commits made after it\n' +
+  "(checked with git), or by the person's --accept.";
 
 const SHA = /^[0-9a-f]{7,40}$/i;
 
-/** `--name <value>` or `--name=<value>`: the value (null when absent) and the words it used. */
-function option(argv, name) {
-  const at = argv.findIndex(
-    (arg) => arg === name || arg.startsWith(`${name}=`),
-  );
-  if (at === -1) return { value: null, used: [] };
-  if (argv[at].includes('='))
-    return { value: argv[at].split('=')[1], used: [at] };
-  return { value: argv[at + 1] ?? '', used: [at, at + 1] };
-}
+/** The options that take one value: `--name <value>` or `--name=<value>`. */
+const VALUE_OPTIONS = [
+  '--prepare',
+  '--reviewed',
+  '--checked',
+  '--next',
+  '--no-merge-check',
+];
 
 const PR_NUMBER = /^#?(\d+)$/;
 
+/** A PR comment's link, as GitHub's "Copy link" gives it. */
+const COMMENT_URL = /^https:\/\/\S+#issuecomment-\d+$/;
+
+/** A reason of one line of plain text: no control or line-separator characters. */
+const oneLine = (reason) =>
+  Boolean(reason) &&
+  !reason.startsWith('--') &&
+  !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(reason);
+
 /**
- * `{ number, reviewed, checked, next, dryRun }` from the arguments (`next`: another PR's
+ * The arguments read left to right, each option taking its own value words, so no value (a
+ * reason that starts with `--accept=`) is read as an option: `{ values, accept, plain, dryRun }`
+ * (`values`: each VALUE_OPTIONS option given, by name; `accept`: every
+ * `--accept <comment URL> <reason>` as `{ url, reason }`), or `{ error }`: an option given
+ * twice, an --accept URL that isn't a comment link, its reason missing or not one line, or the
+ * `--accept=` spelling (its reason would have no word of its own).
+ */
+function readArgs(argv) {
+  const values = {};
+  const accept = [];
+  const plain = [];
+  let dryRun = false;
+  for (let at = 0; at < argv.length; at++) {
+    const arg = argv[at];
+    if (arg === '--dry-run') {
+      dryRun = true;
+      continue;
+    }
+    if (arg.startsWith('--accept=')) {
+      return { error: 'merge:pr: write --accept <comment URL> "<reason>".' };
+    }
+    if (arg !== '--accept') {
+      const name = VALUE_OPTIONS.find(
+        (option) => arg === option || arg.startsWith(`${option}=`),
+      );
+      if (!name) plain.push(arg);
+      else if (name in values)
+        return { error: `merge:pr: ${name} is given twice.` };
+      else
+        values[name] =
+          arg === name ? (argv[++at] ?? '') : arg.slice(name.length + 1);
+      continue;
+    }
+    const url = argv[at + 1] ?? '';
+    const reason = argv[at + 2]?.trim() ?? '';
+    if (!COMMENT_URL.test(url)) {
+      return {
+        error: `merge:pr: --accept takes a PR comment's URL (…#issuecomment-<id>), then the reason.`,
+      };
+    }
+    if (!oneLine(reason)) {
+      return {
+        error: `merge:pr: --accept ${url} needs the reason, one line: why this comment needs no answer.`,
+      };
+    }
+    if (accept.some((item) => item.url === url)) {
+      return { error: `merge:pr: --accept ${url} is given twice.` };
+    }
+    accept.push({ url, reason });
+    at += 2;
+  }
+  return { values, accept, plain, dryRun };
+}
+
+/**
+ * `{ number, reviewed, checked, next, dryRun, noMergeCheck, accept }` from the arguments (`next`: another PR's
  * number, 'auto' or null), `{ prepare }` for `--prepare <N>` alone, or `{ error }` (with the
  * usage).
  */
 export function parseMergeArgs(argv) {
-  const prepare = option(argv, '--prepare');
-  if (prepare.used.length > 0) {
-    const value = PR_NUMBER.exec(prepare.value)?.[1];
-    if (!value || argv.length !== prepare.used.length) {
+  const read = readArgs(argv);
+  if (read.error) return { error: `${read.error}\n${USAGE}` };
+  const { values, accept, plain, dryRun } = read;
+  if ('--prepare' in values) {
+    const value = PR_NUMBER.exec(values['--prepare'])?.[1];
+    if (
+      !value ||
+      Object.keys(values).length > 1 ||
+      plain.length > 0 ||
+      accept.length > 0 ||
+      dryRun
+    ) {
       return {
         error: `merge:pr: --prepare takes one PR number and nothing else.\n${USAGE}`,
       };
     }
     return { prepare: Number(value) };
   }
-  const reviewed = option(argv, '--reviewed');
-  const checked = option(argv, '--checked');
-  const next = option(argv, '--next');
-  const used = new Set([...reviewed.used, ...checked.used, ...next.used]);
-  const plain = argv.filter((arg, i) => !used.has(i) && arg !== '--dry-run');
+  const reviewed = values['--reviewed'] ?? null;
+  const checked = values['--checked'] ?? null;
+  const next = values['--next'] ?? null;
   const number = PR_NUMBER.exec(plain[0] ?? '')?.[1];
   if (!number || plain.length > 1) return { error: USAGE };
   let nextPr = null;
-  if (next.used.length > 0) {
-    const nextNumber = PR_NUMBER.exec(next.value)?.[1];
-    nextPr =
-      next.value === 'auto' ? 'auto' : nextNumber ? Number(nextNumber) : null;
+  if (next !== null) {
+    const nextNumber = PR_NUMBER.exec(next)?.[1];
+    nextPr = next === 'auto' ? 'auto' : nextNumber ? Number(nextNumber) : null;
     if (nextPr === null || nextPr === Number(number)) {
       return {
         error: `merge:pr: --next takes another PR's number, or auto.\n${USAGE}`,
       };
     }
   }
-  if (!reviewed.value || !SHA.test(reviewed.value)) {
+  if (!reviewed || !SHA.test(reviewed)) {
     return {
       error: `merge:pr: --reviewed <SHA> (7–40 hex characters) is required: the head the last clean review rounds read. A head that moved since is reviewed again before it merges.\n${USAGE}`,
     };
   }
-  if (checked.value !== null && !SHA.test(checked.value)) {
+  if (checked !== null && !SHA.test(checked)) {
     return {
       error: `merge:pr: --checked takes a SHA (7–40 hex characters).\n${USAGE}`,
     };
   }
+  const reason = values['--no-merge-check']?.trim() ?? null;
+  // One line of plain text: no control or line-separator characters reach the history.
+  if ('--no-merge-check' in values && !oneLine(reason)) {
+    return {
+      error: `merge:pr: --no-merge-check takes the reason, one line, for the merge commit.\n${USAGE}`,
+    };
+  }
   return {
     number: Number(number),
-    reviewed: reviewed.value.toLowerCase(),
-    checked: checked.value?.toLowerCase() ?? null,
+    reviewed: reviewed.toLowerCase(),
+    checked: checked?.toLowerCase() ?? null,
     next: nextPr,
-    dryRun: argv.includes('--dry-run'),
+    dryRun,
+    noMergeCheck: reason,
+    accept,
   };
+}
+
+/** The app whose check runs count: GitHub Actions, never another app posting the same name. */
+export const CHECK_RUN_APP = 'github-actions';
+
+/**
+ * Why the head's check runs named `name` hold the merge, or null when they are green.
+ * `runs`: GitHub's latest check run of each check suite on the head (`check_runs` of the
+ * commit's check-runs, `filter=latest`), so a re-run replaces its own suite's run and nothing
+ * else. Only GitHub Actions' runs on exactly this head count, and every one of them must be
+ * green: a second workflow with a job of that name cannot stand in for a red or running one.
+ * A workflow that has nothing to do for a change ends its run green too, so none at all means
+ * the workflow never ran. `complete`: the listing held every run (else it holds the merge).
+ */
+export function checkRunProblem({ pr, runs, name, complete = true }) {
+  const n = `PR #${pr.number}`;
+  const head = String(pr.headRefOid).slice(0, 8);
+  const override =
+    'For an emergency only: --no-merge-check "<reason>" merges without it, the reason in the merge commit.';
+  if (!complete) {
+    return `GitHub listed only some of ${n}'s \`${name}\` check runs on ${head}: run this again, or look at them on GitHub. ${override}`;
+  }
+  const ours = (runs ?? []).filter(
+    (r) =>
+      r?.name === name &&
+      r?.app?.slug === CHECK_RUN_APP &&
+      r?.head_sha === pr.headRefOid,
+  );
+  if (ours.length === 0) {
+    return `${n}'s head ${head} has no \`${name}\` check run: its workflow did not run for it. Push the head again or start the workflow by hand, then run this again. ${override}`;
+  }
+  const running = ours.find((r) => r.status !== 'completed');
+  if (running) {
+    return `${n}'s \`${name}\` check run on ${head} is ${running.status} (${running.html_url ?? 'no link'}): wait for it, then run this again. ${override}`;
+  }
+  const red = ours.find((r) => r.conclusion !== 'success');
+  if (red?.conclusion === 'cancelled') {
+    return `${n}'s \`${name}\` check run on ${head} was cancelled (${red.html_url ?? 'no link'}): re-run it, then run this again. ${override}`;
+  }
+  if (red) {
+    return `${n}'s \`${name}\` check run on ${head} ended ${red.conclusion} (${red.html_url ?? 'no link'}): back to its agent. ${override}`;
+  }
+  return null;
+}
+
+/**
+ * The files a PR changes that would make its check run its own: the workflows, their actions
+ * and the kit's config. (merge:pr's own code is never the PR's: it runs only in the main
+ * checkout, on the base; `checkoutProblem`.)
+ */
+export const SELF_CHECKED =
+  /^(?:\.github\/(?:workflows|actions)\/|kit\.config\.json$)/;
+
+/**
+ * Why a PR's green check run cannot vouch for it, or null: a pull request runs its own copy of
+ * the workflows, so one that changes them (or kit.config.json) could turn its own check green.
+ * Such a PR merges once a person has read those changes, with --no-merge-check "<reason>".
+ */
+export function selfCheckedProblem({ pr, files, name }) {
+  const own = files.filter((file) => SELF_CHECKED.test(file));
+  if (own.length === 0) return null;
+  return `PR #${pr.number} changes ${own.join(', ')}: its \`${name}\` check run is its own copy's, so it cannot vouch for these changes. Review them, then merge with --no-merge-check "<reason>" (say they were reviewed).`;
+}
+
+/**
+ * Why merge:pr may not run from here, or null. It runs only in the main checkout (its git dir
+ * is the common one, not a worktree's) and only that checkout's own code (`codeRoot`, the
+ * folder the running script belongs to): a slot's copy would be its PR's, gate included.
+ * All paths real (symbolic links resolved).
+ */
+export function checkoutProblem({ gitDir, commonDir, root, codeRoot }) {
+  if (gitDir !== commonDir) {
+    return `merge:pr runs only in the main checkout (${root}), never in a worktree: a slot's copy of it is its PR's. cd there and run it again.`;
+  }
+  if (codeRoot !== root) {
+    return `merge:pr runs only its main checkout's own scripts (${root}/scripts), not ${codeRoot}'s.`;
+  }
+  return null;
 }
 
 /** Why this PR may not merge as it stands on GitHub, or null. */
@@ -165,6 +330,7 @@ export function keepsHeadBranch(branch, defaultBranch) {
  * GH_PROJECT_NUMBER are set. `syncMain`: the main checkout is on the PR's base, and `mainDirty`
  * dirtyReason's answer for it (local changes: the merge goes ahead, the sync becomes a note), or
  * null. `defaultBranch`: the repository's default branch, or null when unknown.
+ * `noMergeCheck`: the reason given for merging without the required check run, or null.
  */
 export function mergeSteps({
   pr,
@@ -174,6 +340,7 @@ export function mergeSteps({
   syncMain,
   mainDirty = null,
   defaultBranch = null,
+  noMergeCheck = null,
 }) {
   const base = pr.baseRefName;
   const issues = closedIssues(pr);
@@ -191,6 +358,13 @@ export function mergeSteps({
         pr.headRefOid,
         '--subject',
         mergeSubject(pr),
+        // Said in the history, not only in a terminal: merged without the required check run.
+        ...(noMergeCheck
+          ? [
+              '--body',
+              `Merged without the required check run (--no-merge-check): ${noMergeCheck}`,
+            ]
+          : []),
       ],
       cwd: root,
     },

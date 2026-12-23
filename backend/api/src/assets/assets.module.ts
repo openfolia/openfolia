@@ -34,6 +34,7 @@ import { HeldBlobs } from './core/held-blobs.js';
 import { DrizzleArchivedFiles } from './repos/drizzle-archived-files.js';
 import { DrizzleHeldBlobs } from './repos/drizzle-held-blobs.js';
 import { DrizzleAssetReferenceStore } from './repos/drizzle-asset-reference-store.js';
+import { KeptBlobsModule } from './kept-blobs.module.js';
 
 /**
  * Images: listed (`GET /assets`), served by their hash (`GET /assets/:hash`, also as renditions),
@@ -45,7 +46,12 @@ import { DrizzleAssetReferenceStore } from './repos/drizzle-asset-reference-stor
  */
 @Module({
   // `ChangeSetStore` comes from `AuthoredBranchesModule` (global).
-  imports: [ContentModule, AuditModule, AuthoredBranchesModule],
+  imports: [
+    ContentModule,
+    AuditModule,
+    AuthoredBranchesModule,
+    KeptBlobsModule,
+  ],
   controllers: [
     AssetListController,
     AssetsController,

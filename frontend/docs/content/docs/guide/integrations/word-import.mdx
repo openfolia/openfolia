@@ -1,0 +1,106 @@
+---
+title: 'Word import'
+description: 'Bring a Word document (.docx) in as a draft: its chapters become modules in one manual, and the report lists what was not kept as it was.'
+articleId: 'guide.integrations.word-import'
+---
+
+A manual written in Word comes in through the same import as the
+[import format](/guide/integrations/import-format), with the importer **Word document**: a `.docx`
+file becomes modules and a manual, in a new revision (a change set) to review. Nothing changes
+until you import it.
+
+## Import a Word document
+
+1. Open **Admin**, then **Import**.
+2. Under **1. Importer**, choose **Word document**.
+3. Under **2. File**, drop the `.docx` file on the page, or choose it.
+4. Choose **Start dry run**. The report shows the modules and the manual the document becomes, and
+   **What was not kept as it was** lists every place the import changed or left out, with how
+   often it happened and the module it is in.
+5. Choose **Import … items**, then **Open in review** to read the draft.
+
+[Import content](/guide/admin/import) describes the page step by step.
+
+## How it is cut into modules
+
+- **Each top-level heading starts a module**, titled by the heading. The top level is the largest
+  heading the document uses, usually Heading 1.
+- **Deeper headings become sections** of that module, up to five levels deep.
+- **Text before the first heading** becomes a module of its own, named after the file.
+- **The modules make one manual**, in the document's order. Its title is the document's Title
+  paragraph, or the file name when there is none.
+
+The headings must use Word's heading styles (Heading 1, Heading 2, …), in any language: a
+paragraph that only looks like a heading is a paragraph. The modules are in the project's source
+language, of its first module type.
+
+The IDs come from the file name and the headings (`Pump manual.docx` with the chapter
+_Installation_ gives `pump-manual-installation`). The same file always gives the same IDs, so
+importing a changed version again, with **Update existing modules and manuals**, updates what
+changed and skips the rest. Renaming a heading or the file makes new modules.
+
+## What is kept
+
+| In the document                             | Becomes                                        |
+| ------------------------------------------- | ---------------------------------------------- |
+| paragraphs and line breaks                  | paragraphs and line breaks                     |
+| bold, italic, subscript, superscript        | the same                                       |
+| bulleted and numbered lists, nested         | lists, up to five levels deep                  |
+| tables, merged cells, a repeated header row | tables, with their merged cells and header row |
+| PNG and JPEG images                         | files, described by their alternative text     |
+| links to web pages and email addresses      | links                                          |
+
+## What is not kept as it was
+
+Each of these is listed in the report, so nothing disappears unnoticed:
+
+- **Kept as plain text:** underline, strike-through, highlighting, capitals and small capitals;
+  links into the document itself (cross-references and bookmarks) and links of other kinds.
+- **Left out:** page and column breaks, footnotes and endnotes, comments, images in other formats
+  (such as EMF or SVG) or linked from outside the file, empty list items, and content the import
+  does not know, each named in the report.
+- **Changed to fit:** an image without alternative text is described by its heading; a table in a
+  table cell is flattened into the cell; a header row with merged cells becomes an ordinary row; a
+  heading deeper than five section levels becomes a bold paragraph, and a list item deeper than five
+  levels goes on the fifth; a table too large for a module is left out.
+
+Check the listed places in the draft before you send it for review: add a description to an
+image, a cross-reference as a link to a module, a footnote as text.
+
+## What it refuses
+
+- **Not a Word document:** an older `.doc` file, a document protected with a password, or a file
+  that is not a `.docx` at all. Save it again as a Word document (`.docx`) without a password.
+- **A damaged file**, or one with a document type declaration: such a file is refused whole,
+  never imported in part.
+- **Too large or too complex:** a file that unpacks into far more than it holds (a zip bomb), that
+  nests deeper or holds more than the import reads, or that takes too much memory or time to
+  convert. Split the document into several files and import them one by one.
+
+The file is read in a process of its own, bounded in memory and time, and nothing outside it is
+ever opened or fetched.
+
+<ServerSetting>
+  The conversion's bounds are
+  [`CCMS_IMPORT_CONVERT_MAX_MEMORY_MB`](/reference/settings#ccms_import_convert_max_memory_mb)
+  and
+  [`CCMS_IMPORT_CONVERT_TIMEOUT_MS`](/reference/settings#ccms_import_convert_timeout_ms);
+  the largest upload is
+  [`CCMS_IMPORT_MAX_BYTES`](/reference/settings#ccms_import_max_bytes).
+</ServerSetting>
+
+## From a script
+
+The importer's ID is `docx`. A dry run, with a signed-in person's session in `cookies.txt` as
+[Sign in for the import](/guide/integrations/import-format#sign-in-for-the-import) shows:
+
+```sh
+curl -s -b cookies.txt -H "X-Ccms-Request: 1" \
+  -F file=@manual.docx -F importer=docx -F dryRun=true \
+  https://docs.example.com/api/imports
+```
+
+What was not kept is in `meta.report.converterReport`, each message starting with a stable code
+in brackets, such as `[footnote]`. A refused file is 422 `invalid-docx` (`meta.reason`:
+`not-a-zip`, `not-a-docx`, `malformed`, `dtd-forbidden`), `invalid-archive` for an archive read
+unsafely, or `import-too-large`.

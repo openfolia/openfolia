@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { Seed, seedAccess } from '../src/access/repos/seed.js';
 import { ChangeSetDocument } from '../src/change-sets/api/change-set.resources.js';
 import { NotificationPageDocument } from '../src/notifications/api/notification.resources.js';
 import { actorWith } from './fakes/actors.js';
@@ -12,6 +13,14 @@ const author = {
 let t: TestApp;
 beforeAll(async () => {
   t = await createTestApp({ CCMS_NOTIFICATIONS_POLL_MS: '50' });
+  // Told only while a person in the directory (#1010).
+  await seedAccess(
+    t.database,
+    Seed.parse({
+      roles: author.roles.map((r) => ({ ...r, id: 'timer-author-role' })),
+      users: [{ id: author.id, name: author.id, roles: ['timer-author-role'] }],
+    }),
+  );
 });
 afterAll(() => t?.close());
 

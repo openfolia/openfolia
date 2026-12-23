@@ -1,0 +1,58 @@
+{
+  "$comment": "Every container image the images workflow builds and pushes (scripts/images-plan.mjs), in order. `path`: the folder the image belongs to (a starter leaves out the images whose folder it leaves out). `projects`: the Nx projects it is built from; it is affected when any of them is. `files`: a pattern of the files of no image's Nx project that it is built from too, so a change to one rebuilds it.",
+  "images": [
+    {
+      "name": "api",
+      "path": "backend/api",
+      "projects": ["api"]
+    },
+    {
+      "name": "backup",
+      "path": "backend/api",
+      "projects": ["api"],
+      "about": "The API image plus the Postgres client (the Dockerfile, target `backup`), so whatever rebuilds the API rebuilds it; its own part of the build lives in the Dockerfile and deploy/, which REBUILD_ALL covers."
+    },
+    {
+      "name": "editor",
+      "path": "frontend/editor",
+      "projects": ["editor"]
+    },
+    {
+      "name": "embedder",
+      "path": "backend/embedder",
+      "projects": ["embedder"],
+      "about": "The local embedding worker (deploy/compose.embedder.yaml, #532)."
+    },
+    {
+      "name": "mcp",
+      "path": "backend/mcp",
+      "projects": ["mcp"]
+    },
+    {
+      "name": "portal",
+      "path": "frontend/portal",
+      "projects": ["portal"],
+      "about": "The reader portal (#819), which also renders with render-html and content-model, so Nx rebuilds it with them."
+    },
+    {
+      "name": "sandbox",
+      "path": "deploy/docker/sandbox",
+      "projects": ["api", "editor", "sandbox"],
+      "files": "^scripts/demo/",
+      "about": "The public sandbox (#827): the API, the editor and the embedded database in one image, with the demo's state baked in by scripts/demo/ (the workflow project, which no other image needs)."
+    },
+    {
+      "name": "sandbox-launcher",
+      "path": "backend/sandbox-launcher",
+      "projects": ["sandbox-launcher"],
+      "about": "The public demo's launcher and agent (#828)."
+    },
+    {
+      "name": "demo-portal",
+      "path": "deploy/docker/demo",
+      "projects": ["api", "sandbox", "portal"],
+      "files": "^scripts/demo/",
+      "about": "The demo's shared portal, built from the baked state with the portal (#828, scripts/demo/portal.mjs)."
+    }
+  ]
+}

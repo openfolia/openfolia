@@ -43,7 +43,7 @@ import { ChangeSetBranches } from '../../change-sets/core/change-set-branches.js
 import { OpenSnapshotAction } from '../../content/core/actions/open-snapshot.action.js';
 import type { ReadableContent } from '../../content/core/readable-content.js';
 import { ReadableRefs } from '../../content/core/readable-refs.js';
-import { looksLikeZip, readZip } from '../../imports/core/zip-archive.js';
+import { looksLikeZip, readZip } from '../../base/core/zip-archive.js';
 import { managesAll } from './exports.js';
 import { visibleJob } from './actions/read-translation-jobs.action.js';
 import { readModule } from './statuses.js';

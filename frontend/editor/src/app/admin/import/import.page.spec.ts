@@ -57,8 +57,9 @@ const importers = {
       },
     }),
     importer('bundle', 'Import bundle'),
+    importer('docx', 'Word document'),
   ],
-  meta: { page: { currentPage: 1, lastPage: 1, perPage: 100, total: 2 } },
+  meta: { page: { currentPage: 1, lastPage: 1, perPage: 100, total: 3 } },
   links,
 };
 
@@ -286,7 +287,7 @@ describe('ImportPage: the steps', () => {
     const radios = [
       ...el().querySelectorAll<HTMLElement>('[data-importer]'),
     ].map((r) => r.getAttribute('data-importer'));
-    expect(radios).toEqual(['bundle', 'dita']);
+    expect(radios).toEqual(['bundle', 'dita', 'docx']);
     const chosen = el().querySelector(
       '[data-importer="bundle"] [role="radio"]',
     );
@@ -629,4 +630,150 @@ describe('ImportPage: importing', () => {
     await t.settle();
     t.http.expectNone(`/api/imports/${ID}/apply`);
   });
+});
+
+describe('ImportPage: a Word document (#1011)', () => {
+  const chooseWord = async (t: Awaited<ReturnType<typeof render>>) => {
+    (
+      t
+        .el()
+        .querySelector('[data-importer="docx"] [role="radio"]') as HTMLElement
+    ).click();
+    await t.settle();
+  };
+  const wordFile = () =>
+    new File([u8('PK, a document')], 'a very long name of a pump manual.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+  const wordDoc = (notes: ImportReport['converterReport']) => {
+    const doc = importDoc();
+    doc.data.attributes.importer = 'docx';
+    doc.data.attributes.fileName = 'pump manual.docx';
+    doc.data.meta.report.converterReport = notes;
+    return doc;
+  };
+  const run = async (
+    t: Awaited<ReturnType<typeof render>>,
+    doc: ReturnType<typeof wordDoc>,
+  ) => {
+    pick(t.el(), wordFile());
+    await t.settle();
+    slot(t.el(), 'dry-run')!.click();
+    await t.settle();
+    t.http
+      .expectOne((r) => r.url === '/api/imports' && r.method === 'POST')
+      .flush(doc, { status: 201, statusText: 'Created' });
+    await t.settle();
+  };
+
+  it('asks for a .docx file once Word is chosen', async () => {
+    const t = await render('/admin/import');
+    await chooseWord(t);
+    expect(t.router.url).toContain('importer=docx');
+    expect(text(slot(t.el(), 'drop-zone'))).toContain(
+      'Drop a Word document (.docx) here',
+    );
+    const input = t
+      .el()
+      .querySelector<HTMLInputElement>(
+        '[data-slot="drop-zone"] input[type="file"]',
+      )!;
+    expect(input.accept).toBe(
+      '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+  });
+
+  it('lists what was not kept as it was, in its own scrolling frame, and not again as a loose note', async () => {
+    const t = await render('/admin/import?importer=docx');
+    await run(
+      t,
+      wordDoc([
+        {
+          sourceId: 'pump manual.docx#Installation',
+          message: '[footnote] A footnote was dropped. (3 times)',
+          module: 'pump-manual-installation',
+        },
+        {
+          sourceId: 'pump manual.docx',
+          message:
+            '[image-alt] An image without a description is described by its heading.',
+        },
+        { sourceId: 'pump manual.docx', message: 'Something new.' },
+      ]),
+    );
+    const panel = slot(t.el(), 'dropped')!;
+    expect(text(panel)).toContain('5 things were not kept as they were');
+    const notes = [...panel.querySelectorAll('[data-slot="dropped-note"]')];
+    expect(notes).toHaveLength(3);
+    expect(text(notes[0]?.querySelector('[data-slot="dropped-kind"]'))).toBe(
+      'Footnote',
+    );
+    expect(text(notes[0])).toContain('A footnote was dropped.');
+    expect(text(notes[0]?.querySelector('[data-slot="dropped-count"]'))).toBe(
+      '3 times',
+    );
+    expect(text(notes[0]?.querySelector('[data-slot="dropped-module"]'))).toBe(
+      'pump-manual-installation',
+    );
+    expect(text(notes[1]?.querySelector('[data-slot="dropped-kind"]'))).toBe(
+      'Image description',
+    );
+    expect(notes[2]?.querySelector('[data-slot="dropped-kind"]')).toBeNull();
+    expect(panel.querySelector('ul')?.className).toContain('overflow-y-auto');
+    // The panel is open, and folds away.
+    const toggle = panel.querySelector('button')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    await t.settle();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // The notes without a module are in the list, not also "About the bundle".
+    expect(slot(t.el(), 'bundle-findings')).toBeNull();
+  });
+
+  it('says so when everything was kept', async () => {
+    const t = await render('/admin/import?importer=docx');
+    await run(t, wordDoc([]));
+    expect(slot(t.el(), 'dropped')).toBeNull();
+    expect(text(slot(t.el(), 'dropped-none'))).toContain(
+      'Nothing was left out or changed',
+    );
+  });
+
+  it.each([
+    [
+      'invalid-docx',
+      'malformed',
+      'This is no Word document the import can read',
+    ],
+    [
+      'invalid-archive',
+      'too-compressed',
+      'This Word document cannot be unpacked safely',
+    ],
+  ])(
+    'names a refused %s in words for a Word file',
+    async (code, reason, words) => {
+      const t = await render('/admin/import?importer=docx');
+      pick(t.el(), wordFile());
+      await t.settle();
+      slot(t.el(), 'dry-run')!.click();
+      await t.settle();
+      t.http.expectOne('/api/imports').flush(
+        {
+          errors: [
+            {
+              status: '422',
+              title: 'Unprocessable',
+              code,
+              detail: 'No.',
+              meta: { reason },
+            },
+          ],
+        },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+      await t.settle();
+      expect(text(slot(t.el(), 'file-error'))).toContain(words);
+    },
+  );
 });

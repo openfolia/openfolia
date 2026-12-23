@@ -64,7 +64,8 @@ const EXPECTED = [
 
 describe('brand assets', () => {
   it('ships the mark, the lockup (light and dark) and the app icon set, nothing else', () => {
-    expect(readdirSync(brandDir).sort()).toEqual(EXPECTED);
+    // Both sides sorted: a renamed asset sorts elsewhere than the list below is written.
+    expect(readdirSync(brandDir).sort()).toEqual([...EXPECTED].sort());
   });
 
   it.each(EXPECTED.filter((f) => f.endsWith('.svg')))(

@@ -3,9 +3,12 @@
 # (containers and volumes): the API's health, the editor, the editor's /api proxy and its host and
 # origin checks, a PDF rendered through each, the editor after the API is recreated, the MCP
 # server on its port and at the editor's /mcp (callers' own tokens, a wider one refused, origin check and lockout), a release's files rendered by two separate workers, none twice and within the
-# per-release cap, with the workers' health, the reader portal (--profile portal: built from that
-# release with a read-only token, its headers, a new release shown without a restart, no file
-# holding the token), and the backups: a verified backup to an S3 server
+# per-release cap, with the workers' health,
+# kit:techdoc
+# the reader portal (--profile portal: built from that release with a read-only token, its headers,
+# a new release shown without a restart, no file holding the token),
+# /kit:techdoc
+# and the backups: a verified backup to an S3 server
 # in a container, restored onto a fresh stack that renders a PDF and still opens its sealed
 # secrets (deploy/README.md, "Smoke test").
 #
@@ -13,9 +16,11 @@
 #   SMOKE_BUILD=0 deploy/smoke-test.sh   the images as they are (OPENFOLIA_IMAGES, OPENFOLIA_VERSION)
 #
 # Settings: SMOKE_PROJECT (the Compose project, default openfolia-smoke), SMOKE_API_PORT,
-# SMOKE_EDITOR_PORT, SMOKE_MCP_PORT and SMOKE_PORTAL_PORT (published on 127.0.0.1, default 3103, 4303, 3203
-# and 8193), SMOKE_KEEP=1 to leave the
-# stack running. Everything it makes is random and thrown away. It reads no settings file: not
+# SMOKE_EDITOR_PORT and SMOKE_MCP_PORT (published on 127.0.0.1, default 3103, 4303 and 3203),
+# kit:techdoc
+# SMOKE_PORTAL_PORT (the same, default 8193),
+# /kit:techdoc
+# SMOKE_KEEP=1 to leave the stack running. Everything it makes is random and thrown away. It reads no settings file: not
 # the deploy/.env or deploy/api.env of a deployment on the same machine (--env-file /dev/null,
 # OPENFOLIA_API_ENV_FILE=/dev/null), and it names its images itself: openfolia-smoke/<image>:smoke
 # when it builds them, else OPENFOLIA_IMAGES and OPENFOLIA_VERSION from the shell.
@@ -29,8 +34,15 @@ api="http://127.0.0.1:${api_port}"
 editor="http://127.0.0.1:${editor_port}"
 mcp_port=${SMOKE_MCP_PORT:-3203}
 mcp="http://127.0.0.1:${mcp_port}"
+# The profiles and the services of a profile the stack runs.
+profiles="--profile mcp"
+profile_services=mcp
+# kit:techdoc
+profiles="--profile mcp --profile portal"
+profile_services="mcp portal"
 portal_port=${SMOKE_PORTAL_PORT:-8193}
 portal="http://127.0.0.1:${portal_port}"
+# /kit:techdoc
 pdf_path=/manuals/operating/variants/model=large/en/pdf
 work=$(mktemp -d)
 
@@ -68,7 +80,8 @@ cleanup() {
     compose logs --no-color --tail 40 >&2 || true
   fi
   if [ "${SMOKE_KEEP:-0}" != 1 ]; then
-    compose --profile mcp --profile portal down --volumes --remove-orphans >/dev/null 2>&1 || true
+    # shellcheck disable=SC2086 # $profiles is a list of options
+    compose $profiles down --volumes --remove-orphans >/dev/null 2>&1 || true
   fi
   rm -rf "$work"
   exit "$status"
@@ -106,7 +119,8 @@ up() {
 
 if [ "${SMOKE_BUILD:-1}" = 1 ]; then
   step "build"
-  compose --profile mcp --profile portal build --quiet
+  # shellcheck disable=SC2086 # $profiles is a list of options
+  compose $profiles build --quiet
 fi
 
 step "sample content onto the empty data volume"
@@ -313,6 +327,7 @@ code=$(status -H "Authorization: Bearer $publisher" "$api/releases/$release/outp
 head -c 5 "$work/body" | grep -q '%PDF-' || fail "the release file $file (kind pdf) is no PDF: $(head -c 16 "$work/body" | od -An -c | head -n 1)"
 echo "GET /releases/$release/outputs/$file/file -> $code, $(wc -c <"$work/body" | tr -d ' ') bytes"
 
+# kit:techdoc
 step "the reader portal (--profile portal), built from that release"
 # A read-only role up to the least restricted audience, and its service account's token, as
 # deploy/self-host.sh makes them.
@@ -362,6 +377,7 @@ done
 [ "$(docker inspect --format '{{.State.StartedAt}}' "$(compose --profile portal ps -q portal)")" = "$started_at" ] ||
   fail "the portal container was restarted"
 echo "GET $manual -> the release $next, the same container"
+# /kit:techdoc
 
 step "a preview (the API's own small PDF pool)"
 code=$(status -H "Authorization: Bearer $token" "$api$pdf_path/pages/1.png?width=200")
@@ -443,7 +459,8 @@ compose logs --no-color backup 2>&1 | grep -q "$SMOKE_S3_SECRET_ACCESS_KEY" && f
 echo "the S3 secret is in no log"
 
 step "backups: restore onto a fresh stack, from the S3 location"
-compose --profile portal rm -sfv api worker editor backup mcp portal postgres >/dev/null
+# shellcheck disable=SC2086 # $profiles and $profile_services are lists
+compose $profiles rm -sfv api worker editor backup $profile_services postgres >/dev/null
 docker volume rm "${project}_postgres" "${project}_data" "${project}_backups" >/dev/null
 up postgres s3
 printf '%s\n' "CCMS_BACKUP_LOCATION=s3" "CCMS_BACKUP_S3_ENDPOINT=http://s3:8333" "CCMS_BACKUP_S3_BUCKET=openfolia-backups" \

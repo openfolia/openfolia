@@ -3,8 +3,9 @@
 // repository: every call is recorded, and a scripted answer stands in for each.
 import { describe, expect, it } from 'vitest';
 
-import { mergePr } from '@/scripts/merge-pr-flow.mjs';
+import { acceptDialog, mergePr } from '@/scripts/merge-pr-flow.mjs';
 import {
+  checkoutProblem,
   mergeSteps,
   mergeSubject,
   parseMergeArgs,
@@ -82,7 +83,35 @@ interface Fake {
   laterPr?: Partial<typeof PR>;
   /** gh's own login (GraphQL `viewer`). */
   viewer?: string;
+  /** The head's `ci` check runs, the one the fake requires (default: one, green). */
+  checkRuns?: object[];
+  /** GitHub's `total_count` (default: as many as listed; null leaves it out). */
+  checkRunsTotal?: number | null;
+  /** The PR's files (`diff --name-only` against its base). */
+  files?: string[];
+  /** origin/<base>'s kit.config.json (null: the base has none). */
+  baseConfig?: string | null;
+  /** Commits git knows by full SHA: the files they change themselves (`diff-tree -c`). */
+  commits?: Record<string, { files: string[] }>;
+  /** The head's first-parent line back to origin/<base> (`rev-list`), head first. */
+  line?: string[];
+  /** The first-parent line of each head (`rev-list <head>`), in place of `line`. */
+  lines?: Record<string, string[]>;
+  /** `gh pr comment` fails. */
+  commentFails?: boolean;
+  /** The person's answer in the --accept dialog (null: none shown; default: "Accept"). */
+  confirm?: string | null;
 }
+
+const GREEN = {
+  id: 7,
+  name: 'ci',
+  status: 'completed',
+  conclusion: 'success',
+  html_url: 'https://github.com/acme/app/actions/runs/7',
+  head_sha: HEAD,
+  app: { slug: 'github-actions' },
+};
 
 function fakeIo(fake: Fake = {}) {
   const calls: string[] = [];
@@ -90,6 +119,8 @@ function fakeIo(fake: Fake = {}) {
   let views = 0;
   const io = {
     root: ROOT,
+    // The check run kit.config.json `mergeCheckRun` would name: fixed here, whatever the file says.
+    mergeCheckRun: 'ci' as string | null,
     env: fake.env ?? { GH_PROJECT_OWNER: 'acme', GH_PROJECT_NUMBER: '3' },
     gh(args: string[]) {
       calls.push(`gh ${args.join(' ')}`);
@@ -123,6 +154,24 @@ function fakeIo(fake: Fake = {}) {
           },
         });
       }
+      if (
+        args[0] === 'api' &&
+        args[1] ===
+          `repos/{owner}/{repo}/commits/${(fake.pr?.headRefOid as string | undefined) ?? HEAD}/check-runs?check_name=ci&filter=latest&per_page=100`
+      ) {
+        const checkRuns = fake.checkRuns ?? [GREEN];
+        return JSON.stringify({
+          total_count:
+            fake.checkRunsTotal === undefined
+              ? checkRuns.length
+              : fake.checkRunsTotal,
+          check_runs: checkRuns,
+        });
+      }
+      if (args[0] === 'pr' && args[1] === 'comment') {
+        if (fake.commentFails) throw new Error('HTTP 502');
+        return '';
+      }
       throw new Error(`unexpected gh ${args.join(' ')}`);
     },
     git(args: string[], cwd = ROOT) {
@@ -133,8 +182,42 @@ function fakeIo(fake: Fake = {}) {
       }
       if (args[0] === 'ls-remote' && fake.branchGone)
         return { ok: false, status: 2, stdout: '' };
+      if (args[0] === 'ls-tree')
+        return {
+          ok: true,
+          stdout: fake.baseConfig == null ? '' : 'kit.config.json',
+        };
+      if (args[0] === 'cat-file' && args[1] === 'blob')
+        return { ok: true, stdout: fake.baseConfig ?? '' };
       if (args[0] === 'status')
         return { ok: true, stdout: fake.porcelain?.[cwd] ?? '' };
+      const commit = (sha: string) =>
+        Object.keys(fake.commits ?? {}).find((full) => full.startsWith(sha));
+      const asked = (args.at(-1) ?? '').replace(/\^\{commit\}$/, '');
+      if (
+        fake.commits &&
+        args[0] === 'rev-parse' &&
+        asked !== args.at(-1) &&
+        !CHECKED.startsWith(asked)
+      ) {
+        const full = commit(asked);
+        return full ? { ok: true, stdout: full } : { ok: false, stdout: '' };
+      }
+      if (fake.commits && args[0] === 'rev-list')
+        return {
+          ok: true,
+          stdout: (fake.lines
+            ? (fake.lines[args[2]] ?? [])
+            : (fake.line ?? [])
+          ).join('\n'),
+        };
+      if (fake.commits && args[0] === 'diff-tree')
+        return {
+          ok: true,
+          stdout: (fake.commits[args.at(-1) ?? '']?.files ?? [])
+            .map((f) => `${f}\0`)
+            .join(''),
+        };
       if (args[0] === 'rev-parse')
         return { ok: true, stdout: fake.slotHead ?? HEAD };
       if (
@@ -149,10 +232,14 @@ function fakeIo(fake: Fake = {}) {
         return { ok: true, stdout: 'lib/a.ts\ndocs/en.md' };
       }
       if (args[0] === 'diff' && args[1] === '--name-only') {
-        return {
-          ok: true,
-          stdout: 'lib/a.ts\ndocs/en.md\napp/CLAUDE.md\npnpm-lock.yaml',
-        };
+        // `-z`: NUL after each path, none quoted.
+        const files = fake.files ?? [
+          'lib/a.ts',
+          'docs/en.md',
+          'app/CLAUDE.md',
+          'pnpm-lock.yaml',
+        ];
+        return { ok: true, stdout: files.map((f) => `${f}\0`).join('') };
       }
       if (args[0] === 'worktree' && args[1] === 'list') {
         return {
@@ -171,6 +258,10 @@ function fakeIo(fake: Fake = {}) {
     isOwnTemp: (dir: string) => dir.startsWith('/tmp/merge-pr-'),
     log: (line: string) => out.push(line),
     error: (line: string) => out.push(`ERR ${line}`),
+    confirm: (prompt: string) => {
+      calls.push(`CONFIRM ${prompt}`);
+      return fake.confirm === undefined ? 'Accept' : fake.confirm;
+    },
   };
   return { io, calls, out: () => out.join('\n') };
 }
@@ -192,6 +283,8 @@ describe('merge:pr arguments', () => {
       checked: null,
       next: null,
       dryRun: false,
+      noMergeCheck: null,
+      accept: [],
     });
     expect(
       parseMergeArgs(['12', '--checked', '1234567', '--reviewed', 'abcdef12']),
@@ -217,6 +310,206 @@ describe('merge:pr arguments', () => {
     expect(
       parseMergeArgs(['12', '13', '--reviewed', 'abcdef12']).error,
     ).toMatch(/Usage/);
+  });
+
+  it('takes --no-merge-check only with a reason of one line', () => {
+    expect(
+      parseMergeArgs([
+        '12',
+        '--reviewed',
+        'abcdef12',
+        '--no-merge-check',
+        ' GitHub Actions is down ',
+      ]),
+    ).toMatchObject({ number: 12, noMergeCheck: 'GitHub Actions is down' });
+    expect(
+      parseMergeArgs(['12', '--reviewed', 'abcdef12', '--no-merge-check=a=b']),
+    ).toMatchObject({ noMergeCheck: 'a=b' });
+    for (const reason of [
+      [],
+      [''],
+      ['--dry-run'],
+      ['a\nb'],
+      [`a${String.fromCodePoint(0x2028)}b`],
+      ['a\x1bb'],
+    ])
+      expect(
+        parseMergeArgs([
+          '12',
+          '--reviewed',
+          'abcdef12',
+          '--no-merge-check',
+          ...reason,
+        ]).error,
+      ).toMatch(/--no-merge-check takes the reason/);
+  });
+});
+
+describe('merge:pr and the required check run', () => {
+  const running = { ...GREEN, id: 8, status: 'in_progress', conclusion: null };
+  const failed = { ...GREEN, id: 8, conclusion: 'failure' };
+
+  it('merges when the latest run of each suite is green', () => {
+    const { io, calls } = fakeIo({ checkRuns: [GREEN, { ...GREEN, id: 9 }] });
+    expect(mergePr(OPTIONS, io)).toBe(0);
+    expect(runs(calls).some((c) => c.includes(': gh pr merge 12'))).toBe(true);
+    expect(runs(calls).join('\n')).not.toMatch(/--body/);
+  });
+
+  it('takes no run of another app, of another commit, or of another name as the one', () => {
+    for (const other of [
+      { ...GREEN, app: { slug: 'some-bot' } },
+      { ...GREEN, head_sha: 'f'.repeat(40) },
+      { ...GREEN, name: 'ci-lite' },
+      { ...GREEN, app: undefined },
+    ]) {
+      const { io, out } = fakeIo({ checkRuns: [other] });
+      expect(mergePr(OPTIONS, io)).toBe(1);
+      expect(out()).toMatch(/has no `ci` check run/);
+    }
+  });
+
+  it.each([101, null])(
+    'holds when GitHub lists only some of the runs (total_count %s)',
+    (checkRunsTotal) => {
+      const { io, out } = fakeIo({ checkRunsTotal });
+      expect(mergePr(OPTIONS, io)).toBe(1);
+      expect(out()).toMatch(/listed only some/);
+    },
+  );
+
+  it.each([
+    ['no run', [], /has no `ci` check run: its workflow did not run/],
+    ['a running one', [GREEN, running], /is in_progress .*wait for it/],
+    ['a failed one', [GREEN, failed], /ended failure .*back to its agent/],
+    [
+      'a cancelled one',
+      [GREEN, { ...failed, conclusion: 'cancelled' }],
+      /was cancelled .*re-run it/,
+    ],
+  ])(
+    'holds the merge with %s, naming the way past it',
+    (_, checkRuns, message) => {
+      const { io, calls, out } = fakeIo({ checkRuns });
+      expect(mergePr(OPTIONS, io)).toBe(1);
+      expect(out()).toMatch(message);
+      expect(out()).toMatch(/--no-merge-check "<reason>"/);
+      expect(runs(calls)).toEqual([]);
+    },
+  );
+
+  it('merges past it with --no-merge-check, the reason in the merge commit', () => {
+    const { io, calls } = fakeIo({ checkRuns: [] });
+    const options = { ...OPTIONS, noMergeCheck: 'Actions outage' };
+    expect(mergePr(options, io)).toBe(0);
+    const merge = runs(calls).find((c) => c.includes(': gh pr merge 12'));
+    expect(merge).toContain(
+      '--body Merged without the required check run (--no-merge-check): Actions outage',
+    );
+    expect(calls.some((c) => c.includes('check-runs'))).toBe(false);
+  });
+
+  it('asks for no check run where kit.config.json names none', () => {
+    const { io, calls } = fakeIo({
+      checkRuns: [],
+      files: ['.github/workflows/ci.yml'],
+    });
+    const options = { ...OPTIONS, noMergeCheck: 'nothing to skip' };
+    expect(mergePr(options, { ...io, mergeCheckRun: null })).toBe(0);
+    expect(calls.some((c) => c.includes('check-runs'))).toBe(false);
+    expect(runs(calls).join('\n')).not.toMatch(/--body/);
+  });
+
+  it.each([
+    ['.github/workflows/ci.yml'],
+    ['.github/workflows/é.yml'],
+    ['.github/actions/setup/action.yml'],
+    ['kit.config.json'],
+  ])('holds a green PR that changes %s: its check run is its own', (file) => {
+    const { io, calls, out } = fakeIo({ files: ['lib/a.ts', file] });
+    expect(mergePr(OPTIONS, io)).toBe(1);
+    expect(out()).toMatch(
+      new RegExp(`changes ${file.replace(/\./g, '\\.')}: .*cannot vouch`),
+    );
+    expect(out()).toMatch(/--no-merge-check "<reason>"/);
+    expect(runs(calls)).toEqual([]);
+    // Reviewed, it merges past the hold, the reason in the merge commit.
+    const reviewed = { ...OPTIONS, noMergeCheck: 'workflow change reviewed' };
+    expect(mergePr(reviewed, fakeIo({ files: [file] }).io)).toBe(0);
+  });
+
+  it('holds when the PR files cannot be listed', () => {
+    const { io, out } = fakeIo({
+      gitFails: [/git diff --name-only --no-renames -z origin\//],
+    });
+    expect(mergePr(OPTIONS, io)).toBe(1);
+    expect(out()).toMatch(/git diff of PR #12's files failed/);
+  });
+});
+
+describe('checkoutProblem: merge:pr runs only the main checkout’s own code', () => {
+  const main = {
+    gitDir: '/repo/.git',
+    commonDir: '/repo/.git',
+    root: '/repo',
+    codeRoot: '/repo',
+  };
+
+  it('runs in the main checkout, with its own scripts', () => {
+    expect(checkoutProblem(main)).toBeNull();
+  });
+
+  it("refuses a worktree (a slot), whose copy of it is its PR's", () => {
+    expect(
+      checkoutProblem({
+        ...main,
+        gitDir: '/repo/.git/worktrees/agent-a',
+        codeRoot: '/repo/.claude/worktrees/agent-a',
+      }),
+    ).toMatch(/only in the main checkout \(\/repo\), never in a worktree/);
+  });
+
+  it("refuses another checkout's scripts run from the main checkout", () => {
+    expect(
+      checkoutProblem({ ...main, codeRoot: '/repo/.claude/worktrees/agent-a' }),
+    ).toMatch(/only its main checkout's own scripts/);
+  });
+});
+
+describe('merge:pr reads the required check run from the base', () => {
+  // The real lookup: no `mergeCheckRun` on io, so origin/main's kit.config.json decides.
+  const fromBase = (fake: Fake) => {
+    const made = fakeIo(fake);
+    const io: Partial<typeof made.io> = { ...made.io };
+    delete io.mergeCheckRun;
+    return { ...made, io: io as typeof made.io };
+  };
+
+  it("holds by the base's config, whatever the checkout running it says", () => {
+    const { io, calls, out } = fromBase({
+      baseConfig: '{"mergeCheckRun":"ci"}',
+      files: ['kit.config.json'],
+    });
+    expect(mergePr(OPTIONS, io)).toBe(1);
+    expect(out()).toMatch(/changes kit\.config\.json: .*cannot vouch/);
+    expect(calls).toContain(
+      `${ROOT}: git cat-file blob origin/main:kit.config.json`,
+    );
+  });
+
+  it('asks for no check run when the base has no kit.config.json', () => {
+    const { io, calls } = fromBase({
+      baseConfig: null,
+      files: ['kit.config.json'],
+    });
+    expect(mergePr(OPTIONS, io)).toBe(0);
+    expect(calls.some((c) => c.includes('check-runs'))).toBe(false);
+  });
+
+  it("holds when the base's kit.config.json is not valid", () => {
+    const { io, out } = fromBase({ baseConfig: '{"mergeCheckRun":""}' });
+    expect(mergePr(OPTIONS, io)).toBe(1);
+    expect(out()).toMatch(/origin\/main's kit\.config\.json: .*mergeCheckRun/);
   });
 });
 
@@ -392,14 +685,42 @@ describe('mergePr', () => {
     expect(runs(dry.calls)).toEqual([]);
   });
 
-  it('skips what it cannot do and says so: no board env, no issue, main on another base', () => {
-    const { io, calls, out } = fakeIo({ env: {}, mainBranch: 'sprint-2' });
+  it('skips what it cannot do and says so: no board env, no issue', () => {
+    const { io, calls, out } = fakeIo({ env: {} });
     expect(mergePr(OPTIONS, io)).toBe(0);
     expect(out()).toMatch(/GH_PROJECT_OWNER.*#5 to Done yourself/);
-    expect(out()).toMatch(/isn't on main: run pnpm check on origin\/main/);
-    expect(
-      runs(calls).some((call) => /set-project-status|sync-main/.test(call)),
-    ).toBe(false);
+    expect(runs(calls).some((call) => /set-project-status/.test(call))).toBe(
+      false,
+    );
+  });
+
+  it('holds a PR whose base is no base branch, before switching or reading anything of it', () => {
+    const { io, calls, out } = fakeIo({
+      pr: { baseRefName: 'agent/other' },
+      mainBranch: 'agent/other',
+    });
+    expect(mergePr(OPTIONS, io)).toBe(1);
+    expect(out()).toMatch(/base agent\/other is not a base branch/);
+    expect(out()).not.toMatch(/git switch/);
+    expect(calls.some((c) => c.includes('git fetch'))).toBe(false);
+  });
+
+  it('holds on a detached main checkout', () => {
+    const { io, out } = fakeIo({
+      gitFails: [/symbolic-ref --quiet --short HEAD/],
+    });
+    expect(mergePr(OPTIONS, io)).toBe(1);
+    expect(out()).toMatch(/main checkout is on no branch/);
+  });
+
+  it("holds while the main checkout is on another branch than the PR's base: it would run that branch's code", () => {
+    const { io, calls, out } = fakeIo({ mainBranch: 'agent/agent-a' });
+    expect(mergePr(OPTIONS, io)).toBe(1);
+    expect(out()).toMatch(
+      /main checkout is on agent\/agent-a, not PR #12's base main: .*git switch main/,
+    );
+    expect(runs(calls)).toEqual([]);
+    expect(calls.some((c) => c.includes('git fetch'))).toBe(false);
   });
 
   it('leaves a fork’s branch and an already deleted one alone', () => {
@@ -1285,5 +1606,558 @@ describe('stepLine', () => {
     expect(stepLine(merge)).toBe(
       `(cd '${ROOT}' && gh pr merge 12 --merge --match-head-commit ${HEAD} --subject 'Merge pull request #12: projects, the reference entity (#5)')`,
     );
+  });
+});
+
+describe('merge:pr with one login for everyone', () => {
+  const at = (n: number) => `${PR.url}#issuecomment-${n}`;
+  // The shared login's own finding-like notes: no one else can answer them.
+  const note = (
+    n: number,
+    body = `Note: the token cache is not shared (${n}).`,
+  ) => ({
+    author: { login: 'octo' },
+    body,
+    url: at(n),
+    createdAt: '2026-11-29T10:00:00Z',
+  });
+  const accept = (...urls: string[]) => ({
+    ...OPTIONS,
+    accept: urls.map((url) => ({ url, reason: 'a plain note, no finding' })),
+  });
+
+  it('--accept answers exactly the named held comments, recorded on the PR before the merge', () => {
+    const comments = [note(1), note(2)];
+    const one = fakeIo({ pr: { comments } });
+    expect(mergePr(accept(at(1)), one.io)).toBe(1);
+    expect(one.out()).toMatch(/issuecomment-2/);
+    expect(one.out()).not.toMatch(/issuecomment-1\b/);
+    expect(runs(one.calls)).toEqual([]);
+    expect(one.calls.some((call) => call.includes('pr comment'))).toBe(false);
+
+    const both = fakeIo({ pr: { comments } });
+    expect(mergePr(accept(at(1), at(2)), both.io)).toBe(0);
+    const record = both.calls.findIndex((call) =>
+      call.includes('gh pr comment 12'),
+    );
+    const merge = both.calls.findIndex((call) =>
+      call.includes('gh pr merge 12'),
+    );
+    expect(record).toBeGreaterThan(-1);
+    expect(record).toBeLessThan(merge);
+    expect(both.calls[record]).toContain(
+      `Accepted by the person: a plain note, no finding (${at(1)})`,
+    );
+    expect(both.calls[record]).toContain(`(${at(2)})`);
+
+    // Per run: the next run without --accept holds again (nothing persisted).
+    expect(mergePr(OPTIONS, fakeIo({ pr: { comments } }).io)).toBe(1);
+    // A dry run posts nothing, and shows the record.
+    const dry = fakeIo({ pr: { comments } });
+    expect(mergePr({ ...accept(at(1), at(2)), dryRun: true }, dry.io)).toBe(0);
+    expect(dry.calls.some((call) => call.includes('pr comment'))).toBe(false);
+    expect(dry.out()).toMatch(/Accepted by the person/);
+  });
+
+  it('--accept refuses a URL that is no held comment of the shared login', () => {
+    const plain = { ...note(3, 'Rebased on main.'), url: at(3) };
+    const other = {
+      author: { login: 'reviewer' },
+      body: 'Possible injection in the search query.',
+      url: at(4),
+    };
+    for (const url of [at(3), at(4), at(99), `${at(1)}0`]) {
+      const { io, calls, out } = fakeIo({
+        pr: { comments: [note(1), plain, other] },
+      });
+      expect(mergePr(accept(at(1), url), io)).toBe(1);
+      expect(out()).toMatch(/is not a held comment of the shared login/);
+      expect(calls.some((call) => call.includes('pr comment'))).toBe(false);
+      expect(runs(calls)).toEqual([]);
+    }
+    // Another author's comment is answered by a reply, as before.
+    const answered = {
+      author: { login: 'octo' },
+      body: `${at(4)} doesn't apply: the query is parameterised.`,
+      url: at(5),
+    };
+    expect(
+      mergePr(OPTIONS, fakeIo({ pr: { comments: [other, answered] } }).io),
+    ).toBe(0);
+  });
+
+  it('--accept holds when the comment changed before the merge, or the record cannot be posted', () => {
+    const changed = fakeIo({
+      pr: { comments: [note(1)] },
+      laterPr: { comments: [note(1, 'Note: the token is logged in full.')] },
+    });
+    expect(mergePr(accept(at(1)), changed.io)).toBe(1);
+    expect(changed.out()).toMatch(/changed since merge:pr first read it/);
+    expect(runs(changed.calls)).toEqual([]);
+
+    const failed = fakeIo({ pr: { comments: [note(1)] }, commentFails: true });
+    expect(mergePr(accept(at(1)), failed.io)).toBe(1);
+    expect(failed.out()).toMatch(
+      /record couldn't be posted[\s\S]*Nothing was merged/,
+    );
+    expect(runs(failed.calls)).toEqual([]);
+  });
+
+  it('a record left by a failed merge holds the next run like any own note, and is accepted the same way', () => {
+    const record = {
+      author: { login: 'octo' },
+      body: `Accepted by the person: the token note is no finding (${at(1)})`,
+      url: at(2),
+      createdAt: '2026-11-29T10:05:00Z',
+    };
+    const comments = [note(1), record];
+    expect(mergePr(accept(at(1)), fakeIo({ pr: { comments } }).io)).toBe(1);
+    expect(mergePr(accept(at(1), at(2)), fakeIo({ pr: { comments } }).io)).toBe(
+      0,
+    );
+  });
+
+  it('shows each accepted comment as read at the prompt', () => {
+    const { io, calls } = fakeIo({ pr: { comments: [note(1)] } });
+    expect(mergePr(accept(at(1)), io)).toBe(0);
+    expect(calls.find((call) => call.startsWith('CONFIRM'))).toContain(
+      '“Note: the token cache is not shared (1).”',
+    );
+  });
+
+  it("--accept merges only on the Accept button of the person's dialog", () => {
+    for (const confirm of [null, 'Cancel', 'accept', '', '12']) {
+      const { io, calls, out } = fakeIo({
+        pr: { comments: [note(1)] },
+        confirm,
+      });
+      expect(mergePr(accept(at(1)), io), String(confirm)).toBe(1);
+      expect(out()).toMatch(
+        confirm === 'Cancel'
+          ? /cancelled in the dialog/
+          : /none could be shown/,
+      );
+      expect(calls.some((call) => call.includes('pr comment'))).toBe(false);
+      expect(runs(calls)).toEqual([]);
+    }
+    const { io, calls } = fakeIo({ pr: { comments: [note(1)] } });
+    expect(mergePr(accept(at(1)), io)).toBe(0);
+    const asked = calls.findIndex((call) => call.startsWith('CONFIRM'));
+    expect(calls[asked]).toContain('PR #12');
+    expect(calls[asked]).toContain(at(1));
+    expect(calls[asked]).toContain('Reason: a plain note, no finding');
+    expect(asked).toBeLessThan(
+      calls.findIndex((call) => call.includes('gh pr comment 12')),
+    );
+    // Without --accept nothing is asked.
+    const plain = fakeIo();
+    expect(mergePr(OPTIONS, plain.io)).toBe(0);
+    expect(plain.calls.some((call) => call.startsWith('CONFIRM'))).toBe(false);
+  });
+
+  it('shows control characters in an accepted comment written out, never raw', () => {
+    const hidden = note(1, `Note: token${'\u001b'}[2K${'\r'}looks fine`);
+    const { io, calls } = fakeIo({ pr: { comments: [hidden] } });
+    expect(mergePr(accept(at(1)), io)).toBe(0);
+    const prompt = calls.find((call) => call.startsWith('CONFIRM')) ?? '';
+    expect(prompt).toContain(String.raw`token\x1b[2K\x0dlooks fine`);
+    expect(prompt).not.toContain('\u001b');
+    expect(prompt).not.toContain('\r');
+  });
+
+  it('takes --accept only with a comment URL and a reason of one line', () => {
+    const base = ['12', '--reviewed', 'abcdef12'];
+    expect(
+      parseMergeArgs([
+        ...base,
+        '--accept',
+        at(1),
+        ' plain note ',
+        '--accept',
+        at(2),
+        'b',
+      ]),
+    ).toMatchObject({
+      accept: [
+        { url: at(1), reason: 'plain note' },
+        { url: at(2), reason: 'b' },
+      ],
+    });
+    for (const rest of [
+      [at(1)],
+      [at(1), ''],
+      [at(1), '--dry-run'],
+      [at(1), 'a\nb'],
+    ])
+      expect(parseMergeArgs([...base, '--accept', ...rest]).error).toMatch(
+        /needs the reason/,
+      );
+    expect(
+      parseMergeArgs([...base, '--accept', at(1), 'a', '--accept', at(1), 'b'])
+        .error,
+    ).toMatch(/given twice/);
+    expect(parseMergeArgs([...base, '--accept', 'abc', 'why']).error).toMatch(
+      /takes a PR comment's URL/,
+    );
+    expect(parseMergeArgs([...base, `--accept=${at(1)}`, 'why']).error).toMatch(
+      /write --accept <comment URL>/,
+    );
+    expect(
+      parseMergeArgs(['--prepare', '12', '--accept', at(1), 'why']).error,
+    ).toMatch(/--prepare takes one PR number/);
+  });
+
+  it('a same-login "fixed in <sha>" answers only for a PR commit after the comment that changes a file', () => {
+    const LATER = 'a1b2c3d4'.repeat(5);
+    const EARLIER = 'b1c2d3e4'.repeat(5);
+    const FOREIGN = 'c1d2e3f4'.repeat(5);
+    const BASE = 'd1e2f3a4'.repeat(5);
+    const EMPTY = 'e1f2a3b4'.repeat(5);
+    const MERGE = 'f1a2b3c4'.repeat(5);
+    const commits = {
+      [LATER]: { files: ['lib/cache.ts'] },
+      [EARLIER]: { files: ['lib/cache.ts'] },
+      [FOREIGN]: { files: ['lib/cache.ts'] },
+      [BASE]: { files: ['lib/cache.ts'] },
+      // `commit --allow-empty`, and a merge that only brings in the base's changes.
+      [EMPTY]: { files: [] },
+      [MERGE]: { files: [] },
+    };
+    const before = '2026-11-29T09:00:00Z';
+    const after = '2026-11-29T10:30:00Z';
+    // GitHub's commit list; FOREIGN is in none of the PR's, BASE is the base's (merged in).
+    const listed = [
+      { oid: EMPTY, committedDate: after },
+      { oid: MERGE, committedDate: after },
+      { oid: LATER, committedDate: after },
+      { oid: EARLIER, committedDate: before },
+    ];
+    const reply = (body: string) => ({
+      author: { login: 'octo' },
+      body,
+      url: at(9),
+      createdAt: '2026-11-29T11:00:00Z',
+    });
+    const run = (
+      body: string,
+      {
+        line = [EMPTY, MERGE, LATER, EARLIER],
+        prCommits = listed,
+        finding = note(1),
+      }: {
+        line?: string[];
+        prCommits?: { oid: string; committedDate: string }[];
+        finding?: ReturnType<typeof note>;
+      } = {},
+    ) =>
+      mergePr(
+        OPTIONS,
+        fakeIo({
+          commits,
+          line,
+          pr: { comments: [finding, reply(body)], commits: prCommits },
+        }).io,
+      );
+    const fixed = (sha: string) => `${at(1)} fixed in ${sha.slice(0, 10)}.`;
+    expect(run(fixed(LATER))).toBe(0);
+    expect(run(`${at(1)} fixed in ${'d'.repeat(10)}.`)).toBe(1); // no such commit
+    expect(run(fixed(EARLIER))).toBe(1); // before the comment
+    expect(run(fixed(FOREIGN))).toBe(1); // not on the PR's line
+    expect(run(fixed(BASE))).toBe(1); // the base's, merged in
+    expect(run(fixed(EMPTY))).toBe(1); // changes no file
+    expect(run(fixed(MERGE))).toBe(1); // a merge of the base: no change of its own
+    // Every SHA it names must be one: a real one beside a fake is no answer.
+    expect(
+      run(
+        `${at(1)} fixed in ${LATER.slice(0, 10)}, resolved in ${FOREIGN.slice(0, 10)}.`,
+      ),
+    ).toBe(1);
+  });
+
+  it("a same-login fix commit counts by the PR's commit order, not by its own timestamp", () => {
+    const OLD = 'a9b8c7d6'.repeat(5);
+    const NEXT = 'b9c8d7e6'.repeat(5);
+    const commits = {
+      [OLD]: { files: ['lib/a.ts'] },
+      [NEXT]: { files: ['lib/b.ts'] },
+    };
+    const reply = {
+      author: { login: 'octo' },
+      body: `${at(1)} fixed in ${OLD.slice(0, 10)}.`,
+      url: at(9),
+      createdAt: '2026-11-29T11:00:00Z',
+    };
+    const run = (
+      dates: Record<string, string | undefined>,
+      line = [NEXT, OLD],
+    ) =>
+      mergePr(
+        OPTIONS,
+        fakeIo({
+          commits,
+          line,
+          pr: {
+            comments: [note(1), reply],
+            commits: Object.entries(dates).map(([oid, committedDate]) => ({
+              oid,
+              committedDate,
+            })),
+          },
+        }).io,
+      );
+    // OLD's own date says after the comment, but NEXT, after it on the line, is dated before:
+    // the comment came after both, whatever OLD's timestamp claims.
+    expect(
+      run({ [OLD]: '2026-11-29T12:00:00Z', [NEXT]: '2026-11-29T09:30:00Z' }),
+    ).toBe(1);
+    expect(
+      run({ [OLD]: '2026-11-29T10:30:00Z', [NEXT]: '2026-11-29T12:00:00Z' }),
+    ).toBe(0);
+    // A commit after it GitHub doesn't date, or no commit list at all: no order, no answer.
+    expect(run({ [OLD]: '2026-11-29T10:30:00Z' })).toBe(1);
+    expect(run({})).toBe(1);
+    // A line git can't list: no answer.
+    expect(
+      run(
+        { [OLD]: '2026-11-29T10:30:00Z', [NEXT]: '2026-11-29T12:00:00Z' },
+        [],
+      ),
+    ).toBe(1);
+  });
+
+  it('a same-login fix commit must change a file the held comment names, if it names any', () => {
+    const FIX = 'c9d8e7f6'.repeat(5);
+    const run = (finding: string, files: string[]) =>
+      mergePr(
+        OPTIONS,
+        fakeIo({
+          commits: { [FIX]: { files } },
+          line: [FIX],
+          pr: {
+            comments: [
+              note(1, finding),
+              {
+                author: { login: 'octo' },
+                body: `${at(1)} fixed in ${FIX.slice(0, 10)}.`,
+                url: at(9),
+                createdAt: '2026-11-29T11:00:00Z',
+              },
+            ],
+            commits: [{ oid: FIX, committedDate: '2026-11-29T10:30:00Z' }],
+          },
+        }).io,
+      );
+    const finding = 'Token leak: `lib/cache.ts:42` logs the token.';
+    expect(run(finding, ['lib/cache.ts', 'docs/en.md'])).toBe(0);
+    expect(run(finding, ['docs/en.md'])).toBe(1); // not the file it names
+    // A bare path, a basename and a folder name the file too; one of several is enough.
+    expect(
+      run('Token leak in src/lib/cache.ts and `x/y.ts`.', ['src/lib/cache.ts']),
+    ).toBe(0);
+    expect(run('Token leak in `cache.ts`.', ['src/lib/cache.ts'])).toBe(0);
+    expect(run('Token leak under `src/lib/`.', ['src/lib/cache.ts'])).toBe(0);
+    expect(run('Token leak under `src/lib/`.', ['src/libx/cache.ts'])).toBe(1);
+    // A line range, a folder with brackets, a dotfile: each still names its file.
+    expect(run('Token leak: `lib/cache.ts:42-58`.', ['docs/en.md'])).toBe(1);
+    expect(run('Token leak: `lib/cache.ts:42-58`.', ['lib/cache.ts'])).toBe(0);
+    expect(
+      run('Token leak in `src/app/[id]/page.tsx`.', ['src/app/page.tsx']),
+    ).toBe(1);
+    expect(
+      run('Token leak in `src/app/[id]/page.tsx`.', ['src/app/[id]/page.tsx']),
+    ).toBe(0);
+    expect(run('The token is in `.env.example`.', ['docs/en.md'])).toBe(1);
+    // A route is no file: only some file changed is needed.
+    expect(
+      run('Off by one in `.length`, see `src/**/*.ts`.', ['docs/en.md']),
+    ).toBe(0);
+    expect(run('Token leak on `/api/items`.', ['docs/en.md'])).toBe(0);
+    // A link is no path; a comment naming none needs only some file changed.
+    expect(
+      run('Token leak, see https://example.com/a/b.html', ['docs/en.md']),
+    ).toBe(0);
+  });
+
+  it('a same-login fix keeps the other rules of its answer', () => {
+    const LATER = 'a1b2c3d4'.repeat(5);
+    const commits = { [LATER]: { files: ['lib/cache.ts'] } };
+    const reply = (body: string) => ({
+      author: { login: 'octo' },
+      body,
+      url: at(9),
+      createdAt: '2026-11-29T11:00:00Z',
+    });
+    const pr = (comments: object[]) => ({
+      comments,
+      commits: [{ oid: LATER, committedDate: '2026-11-29T10:30:00Z' }],
+    });
+    const run = (body: string) =>
+      mergePr(
+        OPTIONS,
+        fakeIo({ commits, line: [LATER], pr: pr([note(1), reply(body)]) }).io,
+      );
+    expect(run(`${at(1)} fixed in ${LATER.slice(0, 10)}.`)).toBe(0);
+    // Only the shared login answers itself so: another author's own reply, or one of two
+    // authors GitHub doesn't name, never does.
+    for (const author of [{ login: 'reviewer' }, null]) {
+      const finding = { ...note(1), author };
+      const self = {
+        ...reply(`${at(1)} fixed in ${LATER.slice(0, 10)}.`),
+        author,
+      };
+      expect(
+        mergePr(
+          OPTIONS,
+          fakeIo({ commits, line: [LATER], pr: pr([finding, self]) }).io,
+        ),
+      ).toBe(1);
+    }
+    // Its own words alone never answer its own login.
+    expect(run(`${at(1)} doesn't apply: a plain note.`)).toBe(1);
+    expect(run(`${at(1)} by design.`)).toBe(1);
+    // A comment without its time can't be dated against: no answer.
+    const undated = { ...note(1), createdAt: undefined };
+    expect(
+      mergePr(
+        OPTIONS,
+        fakeIo({
+          commits,
+          line: [LATER],
+          pr: pr([undated, reply(`${at(1)} fixed in ${LATER.slice(0, 10)}.`)]),
+        }).io,
+      ),
+    ).toBe(1);
+  });
+
+  it('--accept followed by a failed merge posts, right after the record, that nothing was merged', () => {
+    const { io, calls, out } = fakeIo({
+      pr: { comments: [note(1)] },
+      runFails: /gh pr merge 12/,
+    });
+    expect(mergePr(accept(at(1)), io)).toBe(1);
+    expect(out()).toMatch(/Nothing was merged/);
+    const posted = calls
+      .map((call, index) => ({ call, index }))
+      .filter(({ call }) => call.startsWith('gh pr comment 12'));
+    expect(posted).toHaveLength(2);
+    const merge = calls.findIndex((call) => call.includes('gh pr merge 12'));
+    expect(posted[0].call).toContain('Accepted by the person');
+    expect(posted[0].index).toBeLessThan(merge);
+    expect(posted[1].index).toBeGreaterThan(merge);
+    expect(posted[1].call).toContain(
+      'Not merged: the merge after the acceptance above failed (exit 3).',
+    );
+    // That note adds no hold on the next run; the record is accepted the same way as before.
+    const left = (n: number, body: string) => ({
+      author: { login: 'octo' },
+      body,
+      url: at(n),
+      createdAt: '2026-11-29T10:05:00Z',
+    });
+    const comments = [
+      note(1),
+      left(2, `Accepted by the person: a plain note, no finding (${at(1)})`),
+      left(3, posted[1].call.split('--body ')[1]),
+    ];
+    expect(mergePr(accept(at(1), at(2)), fakeIo({ pr: { comments } }).io)).toBe(
+      0,
+    );
+    // Without --accept a failed merge posts nothing.
+    const plain = fakeIo({ runFails: /gh pr merge 12/ });
+    expect(mergePr(OPTIONS, plain.io)).toBe(1);
+    expect(plain.calls.some((call) => call.includes('pr comment'))).toBe(false);
+  });
+
+  it('a same-login fix commit pushed during the preflight is judged against the head read right before the merge, which then holds as moved', () => {
+    const FIX = 'd9e8f7a6'.repeat(5);
+    const { io, calls, out } = fakeIo({
+      commits: { [FIX]: { files: ['lib/cache.ts'] } },
+      // Each head's own first-parent line: the preflight's head has no FIX on it.
+      lines: { [HEAD]: [HEAD], [FIX]: [FIX, HEAD] },
+      pr: {
+        comments: [],
+        commits: [{ oid: HEAD, committedDate: '2026-11-29T09:00:00Z' }],
+      },
+      // Posted, fixed and answered while the preflight ran.
+      laterPr: {
+        headRefOid: FIX,
+        commits: [
+          { oid: HEAD, committedDate: '2026-11-29T09:00:00Z' },
+          { oid: FIX, committedDate: '2026-11-29T10:30:00Z' },
+        ],
+        comments: [
+          note(1),
+          {
+            author: { login: 'octo' },
+            body: `${at(1)} fixed in ${FIX.slice(0, 10)}.`,
+            url: at(9),
+            createdAt: '2026-11-29T11:00:00Z',
+          },
+        ],
+      },
+    });
+    // The fix counts on the fresh head (no "unanswered" hold), but the head moved from the one
+    // the preflight checked and the merge would pin: it holds, before any merge, dialog or record.
+    expect(mergePr(OPTIONS, io)).toBe(1);
+    expect(out()).toMatch(
+      new RegExp(`head moved during the checks, from ${HEAD} to ${FIX}`),
+    );
+    expect(out()).not.toMatch(/unanswered security comment/);
+    expect(runs(calls)).toEqual([]);
+    expect(calls.some((call) => call.startsWith('CONFIRM'))).toBe(false);
+    expect(calls.some((call) => call.includes('pr comment'))).toBe(false);
+  });
+
+  it('reads each option value as its own, never as another option', () => {
+    const base = ['12', '--reviewed', 'abcdef12'];
+    // A reason that starts with `--accept=` is --no-merge-check's (and refused as a reason).
+    expect(
+      parseMergeArgs([...base, '--no-merge-check', `--accept=${at(1)}`]).error,
+    ).toMatch(/--no-merge-check takes the reason/);
+    expect(
+      parseMergeArgs([...base, '--accept', at(1), `--accept=${at(2)}`]).error,
+    ).toMatch(/needs the reason/);
+    // An option is read where it stands, once.
+    expect(parseMergeArgs([...base, '--reviewed', 'abcdef13']).error).toMatch(
+      /--reviewed is given twice/,
+    );
+    expect(
+      parseMergeArgs([
+        '12',
+        '--accept',
+        at(1),
+        'why',
+        '--reviewed',
+        'abcdef12',
+        '--no-merge-check',
+        'down',
+      ]),
+    ).toMatchObject({
+      number: 12,
+      reviewed: 'abcdef12',
+      noMergeCheck: 'down',
+      accept: [{ url: at(1), reason: 'why' }],
+    });
+    expect(parseMergeArgs(['--prepare=12'])).toEqual({ prepare: 12 });
+    expect(parseMergeArgs(['--prepare', '12', '--dry-run']).error).toMatch(
+      /--prepare takes one PR number/,
+    );
+  });
+
+  it('cuts a long accepted comment by code points, never inside an emoji', () => {
+    const body = `${'a'.repeat(399)}😀${'b'.repeat(10)}`;
+    const text = acceptDialog({ number: 12, title: 't' }, [
+      { url: at(1), body, reason: 'r' },
+    ]);
+    expect(text).toContain(`“${'a'.repeat(399)}😀…”`);
+    // With the u flag only a lone surrogate matches.
+    expect(text).not.toMatch(/[\uD800-\uDFFF]/u);
+    // 400 code points or fewer: shown whole.
+    const whole = `${'a'.repeat(399)}😀`;
+    expect(
+      acceptDialog({ number: 12, title: 't' }, [
+        { url: at(1), body: whole, reason: 'r' },
+      ]),
+    ).toContain(`“${whole}”`);
   });
 });

@@ -1,5 +1,7 @@
 import {
+  acceptedFiles,
   applyPercent,
+  droppedNotes,
   importErrorText,
   looseNotes,
   notesFor,
@@ -142,6 +144,61 @@ describe('importErrorText', () => {
     ).toEqual({
       key: 'editor.admin.import.error.tooLarge',
       params: { max: 64 },
+    });
+  });
+});
+
+describe('a Word import (#1011)', () => {
+  it('offers a .docx for the Word importer, a ZIP for the others', () => {
+    expect(acceptedFiles('docx')).toContain('.docx');
+    expect(acceptedFiles('dita')).toBe('.zip,application/zip');
+    expect(acceptedFiles(null)).toBe('.zip,application/zip');
+  });
+
+  it('reads a note’s code and count off its text', () => {
+    const report = reportOf([], {
+      converterReport: [
+        {
+          sourceId: 'a.docx#A',
+          message: '[page-break] A page break was dropped. (12 times)',
+          module: 'a-a',
+        },
+        { sourceId: 'a.docx', message: '[link] A link kept as text.' },
+        { sourceId: 'a.docx', message: 'No code (here).' },
+      ],
+    });
+    expect(droppedNotes(report)).toEqual([
+      {
+        code: 'page-break',
+        text: 'A page break was dropped.',
+        count: 12,
+        module: 'a-a',
+        sourceId: 'a.docx#A',
+      },
+      {
+        code: 'link',
+        text: 'A link kept as text.',
+        count: 1,
+        module: null,
+        sourceId: 'a.docx',
+      },
+      {
+        code: null,
+        text: 'No code (here).',
+        count: 1,
+        module: null,
+        sourceId: 'a.docx',
+      },
+    ]);
+  });
+
+  it('words a refused archive as a Word document’s for the Word importer only', () => {
+    const error = { status: 422, code: 'invalid-archive', errors: [] };
+    expect(importErrorText(error as never, 'docx')).toMatchObject({
+      key: 'editor.admin.import.error.invalidDocxArchive',
+    });
+    expect(importErrorText(error as never, 'bundle')).toMatchObject({
+      key: 'editor.admin.import.error.invalidArchive',
     });
   });
 });

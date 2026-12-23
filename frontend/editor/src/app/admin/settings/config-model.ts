@@ -1,6 +1,8 @@
 // The full entry, with zod: this file validates the configuration with its schema before saving at run time.
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { productFacet, StrictProjectConfig } from '@openfolia/content-model';
+import { productFacet } from '@openfolia/content-model';
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports
+import { StrictProjectConfig } from '@openfolia/project-config';
 
 import {
   type ConfigLabelsIn,

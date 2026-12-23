@@ -2,8 +2,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Database, startDatabase } from '../src/database.js';
+
+// The API's for its PGlite specs (backend/api/vitest.config.mts): a start takes under a second
+// alone, but several under a full `pnpm check` outlast the default 5 s.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const started: Database[] = [];
 const folders: string[] = [];

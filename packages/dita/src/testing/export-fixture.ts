@@ -2,8 +2,8 @@ import type {
   ImportDocument,
   Manifest,
   Module,
-  ProjectConfig,
 } from '@openfolia/content-model';
+import type { DitaProjectConfig as ProjectConfig } from '../lib/mapping.js';
 import { convertDita, type DitaConversion } from '../lib/convert.js';
 import {
   type DitaExport,

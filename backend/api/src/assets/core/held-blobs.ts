@@ -6,10 +6,10 @@ export type BlobHolder = 'import' | 'branding';
 /**
  * Port: blobs another component keeps in the store for its own use, which
  * are no file of content: an import's uploaded bundle (#256), for as long
- * as the import is kept, and every image uploaded for the branding (#169),
- * recorded for good. Such a blob is never unused (`AssetReferences` counts
- * it as used `{ in: <its holder> }`), so the media library neither lists
- * nor deletes it; its owner removes it.
+ * as the import is kept (`KeptBlobs`, which the imports provide), and every
+ * image uploaded for the branding (#169), recorded for good. Such a blob is
+ * never unused (`AssetReferences` counts it as used `{ in: <its holder> }`),
+ * so the media library neither lists nor deletes it; its owner removes it.
  */
 export abstract class HeldBlobs {
   /** The blobs held now, each hash once per holder. */

@@ -9,6 +9,7 @@ import { provideZard } from '@openfolia/ui/core';
 
 import { routes } from '../app.routes';
 import { ALL_PERMISSIONS, MeService } from '../permissions/me';
+import { NAV_ITEMS } from './nav';
 import { ReadRef } from '../api';
 import { loadLazyRoutes } from '../testing/lazy-routes';
 import { ShellState } from './shell-state';
@@ -232,7 +233,17 @@ describe('ShellLayout', () => {
         'People and access',
         ['Users', 'Roles', 'Group mappings', 'Service accounts'],
       ],
-      ['Content', ['Project settings', 'Variants', 'Page design', 'Import']],
+      [
+        'Content',
+        [
+          'Project settings',
+          'Variants',
+          'Page design',
+          // kit:techdoc
+          'Import',
+          // /kit:techdoc
+        ],
+      ],
       ['Look', ['Branding']],
       ['Integrations', ['Webhooks']],
       ['Operations', ['System', 'Backups', 'Audit log']],
@@ -369,7 +380,7 @@ describe('a chosen change set whose branch is gone (#317)', () => {
     );
     expect(root.querySelector('main router-outlet')).toBeNull();
     // The rest of the page stands: the sidebar, the breadcrumb.
-    expect(items(root)).toHaveLength(9);
+    expect(items(root)).toHaveLength(NAV_ITEMS.length);
     expect(root.querySelector('z-breadcrumb')).toBeTruthy();
     root
       .querySelector<HTMLButtonElement>('[data-testid=change-set-leave]')

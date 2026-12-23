@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,7 +26,7 @@ type Decision =
   /** It imports from a network module only what makes no connection (a parser, a server). */
   | { readonly noConnection: string };
 
-const INVENTORY: Record<string, Decision> = {
+const ALL_FILES: Record<string, Decision> = {
   // Leaves the instance: off at the port.
   'backend/api/src/mail/repos/smtp-mailer.ts': {
     off: 'MailModule binds Mailer to NoMailer, and MailOutbox drops every email (CCMS_MAIL_* refused at start).',
@@ -101,10 +101,16 @@ const INVENTORY: Record<string, Decision> = {
     local:
       'PDF compiler processes: Typst package downloads go to a blocked proxy on the loopback, always (`sandbox.spec.ts` of render-typst).',
   },
+  // kit:techdoc
   'packages/dita/src/lib/isolated.ts': {
     local:
       'A DITA conversion’s own process, which reads no DTD and fetches nothing; imports are sandbox-not-allowed anyway.',
   },
+  'packages/docx/src/lib/isolated.ts': {
+    local:
+      'A Word conversion’s own process, which reads no DTD, no external file and fetches nothing; imports are sandbox-not-allowed anyway.',
+  },
+  // /kit:techdoc
   // A network module imported for what makes no connection.
   'backend/api/src/base/api/api-exception.filter.ts': {
     noConnection: 'STATUS_CODES from node:http.',
@@ -141,7 +147,7 @@ const NETWORK_MODULE =
  * Every package the code imports, with whether it can reach the network. A package that can
  * is in `NETWORK_MODULE`, so each file importing it needs its decision above.
  */
-const PACKAGES: Record<string, 'network' | 'none'> = {
+const ALL_PACKAGES: Record<string, 'network' | 'none'> = {
   '@aws-sdk/client-s3': 'network',
   '@myriaddreamin/typst-ts-node-compiler': 'none',
   '@nestjs/common': 'none',
@@ -152,7 +158,12 @@ const PACKAGES: Record<string, 'network' | 'none'> = {
   '@node-saml/node-saml': 'none',
   '@openfolia/content-model': 'none',
   '@openfolia/content-repo': 'none',
+  // kit:techdoc
   '@openfolia/dita': 'none',
+  '@openfolia/docx': 'none',
+  '@openfolia/iirds': 'none',
+  // /kit:techdoc
+  '@openfolia/project-config': 'none',
   '@openfolia/render-html': 'none',
   '@openfolia/render-typst': 'none',
   '@openfolia/xliff': 'none',
@@ -169,6 +180,10 @@ const PACKAGES: Record<string, 'network' | 'none'> = {
   'drizzle-orm': 'none',
   express: 'none',
   fflate: 'none',
+  // kit:techdoc
+  // The Word parser: reads the archive's entries it is given; external files are off (`externalFileAccess`).
+  mammoth: 'none',
+  // /kit:techdoc
   nodemailer: 'network',
   'openid-client': 'network',
   pg: 'network',
@@ -180,6 +195,26 @@ const PACKAGES: Record<string, 'network' | 'none'> = {
   yaml: 'none',
   zod: 'none',
 };
+
+/**
+ * The table's entries for the projects present: a repository without one of the workspace
+ * packages (`packages/<name>`, `@openfolia/<name>`) loses its entries, never fails on them.
+ */
+const present = (name: string): boolean =>
+  existsSync(join(ROOT, 'packages', name, 'src'));
+const INVENTORY = Object.fromEntries(
+  Object.entries(ALL_FILES).filter(([path]) => {
+    const name = /^packages\/([^/]+)\//.exec(path)?.[1];
+    return name === undefined || present(name);
+  }),
+);
+const PACKAGES = Object.fromEntries(
+  Object.entries(ALL_PACKAGES).filter(
+    ([pkg]) =>
+      !pkg.startsWith('@openfolia/') ||
+      present(pkg.slice('@openfolia/'.length)),
+  ),
+);
 
 /** Node's own modules that never connect. */
 const QUIET_BUILTINS = new Set([

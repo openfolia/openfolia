@@ -75,3 +75,158 @@ pre {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * The flowchart of how a change reaches the published content (`components/change-flow.tsx`),
+ * coloured from the theme's tokens. The figure is a size container: the wide drawing from 600 px
+ * of its own width, the vertical one below.
+ */
+.change-flow {
+  container-type: inline-size;
+}
+
+.change-flow > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.change-flow .cf-wide {
+  display: none;
+}
+
+.change-flow .cf-tall {
+  max-width: 420px;
+}
+
+@container (min-width: 600px) {
+  .change-flow .cf-wide {
+    display: block;
+  }
+
+  .change-flow .cf-tall,
+  .change-flow .cf-legend .cf-tall-only {
+    display: none;
+  }
+}
+
+.change-flow .cf-lane {
+  fill: var(--muted);
+  opacity: 0.55;
+}
+
+.change-flow .cf-step :is(rect, polygon) {
+  fill: var(--card);
+  stroke: var(--foreground);
+  stroke-width: 1.5;
+}
+
+.change-flow .cf-merge rect {
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+
+.change-flow .cf-release rect {
+  fill: var(--primary);
+  stroke: none;
+}
+
+.change-flow :is(.cf-h, .cf-role) {
+  font-size: 13.5px;
+  font-weight: 600;
+  fill: var(--foreground);
+}
+
+.change-flow :is(.cf-s, .cf-see, .cf-role-small) {
+  font-size: 12.5px;
+  fill: var(--muted-foreground);
+}
+
+.change-flow .cf-role-small {
+  font-weight: 500;
+}
+
+.change-flow .cf-release :is(.cf-h, .cf-s) {
+  fill: var(--primary-foreground);
+}
+
+.change-flow .cf-line {
+  stroke: var(--foreground);
+  stroke-width: 1.6;
+  fill: none;
+}
+
+.change-flow .cf-head-line {
+  fill: var(--foreground);
+}
+
+.change-flow .cf-no {
+  stroke: var(--warning);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  fill: none;
+}
+
+.change-flow .cf-head-no,
+.change-flow .cf-no-text {
+  fill: var(--warning);
+}
+
+.change-flow .cf-yes {
+  stroke: var(--success);
+  stroke-width: 2;
+  fill: none;
+}
+
+.change-flow .cf-head-yes,
+.change-flow .cf-yes-text {
+  fill: var(--success);
+}
+
+.change-flow :is(.cf-no-text, .cf-yes-text) {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.change-flow .cf-divider {
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.change-flow .cf-halo {
+  paint-order: stroke;
+  stroke: var(--background);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.change-flow .cf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.change-flow .cf-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.change-flow .cf-legend svg {
+  width: 22px;
+  height: 14px;
+  flex: none;
+}
+
+.change-flow figcaption {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}

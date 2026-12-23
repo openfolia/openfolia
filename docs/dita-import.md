@@ -211,6 +211,6 @@ so a thousand index terms are one line per file.
 
 ## The mapping is configuration
 
-`dita` in `openfolia.yaml` (`@openfolia/content-model`, "DITA mapping"). Every key is optional, and every
+`dita` in `openfolia.yaml` (`@openfolia/dita`, "DITA mapping"). Every key is optional, and every
 default is named above. Nothing about a project's DITA (its topic types, output classes, product
 values, keys, symbols) is in code.

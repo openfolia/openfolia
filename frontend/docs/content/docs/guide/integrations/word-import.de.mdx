@@ -1,0 +1,112 @@
+---
+title: 'Word-Import'
+description: 'Ein Word-Dokument (.docx) als Entwurf übernehmen: Seine Kapitel werden Module einer Anleitung, und der Bericht nennt, was nicht unverändert übernommen wurde.'
+articleId: 'guide.integrations.word-import'
+---
+
+Eine in Word geschriebene Anleitung kommt über denselben Import wie das
+[Importformat](/de/guide/integrations/import-format), mit dem Importer **Word document**: Aus einer
+`.docx`-Datei werden Module und eine Anleitung, in einer neuen Überarbeitung zur
+Prüfung. Bis Sie importieren, ändert sich nichts.
+
+## Ein Word-Dokument importieren
+
+1. Öffnen Sie **Verwaltung**, dann **Import**.
+2. Wählen Sie unter **1. Importer** den Eintrag **Word document**.
+3. Legen Sie unter **2. Datei** die `.docx`-Datei auf der Seite ab oder wählen Sie sie aus.
+4. Wählen Sie **Probelauf starten**. Der Bericht zeigt die Module und die Anleitung, die aus dem
+   Dokument werden, und **Was nicht unverändert übernommen wurde** nennt jede Stelle, die der
+   Import geändert oder weggelassen hat, wie oft das vorkam und in welchem Modul.
+5. Wählen Sie **… Einträge importieren**, dann **In der Prüfung öffnen**, um den Entwurf zu lesen.
+
+[Inhalte importieren](/de/guide/admin/import) beschreibt die Seite Schritt für Schritt.
+
+## Wie das Dokument in Module geteilt wird
+
+- **Jede Überschrift der obersten Ebene beginnt ein Modul**, das ihren Titel trägt. Die oberste
+  Ebene ist die größte Überschrift, die das Dokument verwendet, meist Überschrift 1.
+- **Tiefere Überschriften werden Abschnitte** dieses Moduls, bis zu fünf Ebenen tief.
+- **Text vor der ersten Überschrift** wird ein eigenes Modul, benannt nach der Datei.
+- **Die Module bilden eine Anleitung** in der Reihenfolge des Dokuments. Ihr Titel ist der
+  Titel-Absatz des Dokuments oder, wenn es keinen gibt, der Dateiname.
+
+Die Überschriften müssen die Überschriften-Formatvorlagen von Word verwenden (Überschrift 1,
+Überschrift 2, …), in jeder Sprache: Ein Absatz, der nur wie eine Überschrift aussieht, bleibt ein
+Absatz. Die Module sind in der Ausgangssprache des Projekts und vom ersten Modultyp.
+
+Die IDs entstehen aus dem Dateinamen und den Überschriften (`Pumpe Anleitung.docx` mit dem Kapitel
+_Installation_ ergibt `pumpe-anleitung-installation`). Dieselbe Datei ergibt immer dieselben IDs:
+Importieren Sie eine geänderte Fassung erneut, mit **Vorhandene Module und Anleitungen
+aktualisieren**, wird Geändertes aktualisiert und der Rest übersprungen. Eine umbenannte
+Überschrift oder Datei ergibt neue Module.
+
+## Was übernommen wird
+
+| Im Dokument                                        | Wird zu                                                 |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| Absätze und Zeilenumbrüche                         | Absätzen und Zeilenumbrüchen                            |
+| fett, kursiv, tiefgestellt, hochgestellt           | demselben                                               |
+| Aufzählungen und nummerierte Listen, verschachtelt | Listen, bis zu fünf Ebenen tief                         |
+| Tabellen, verbundene Zellen, eine Kopfzeile        | Tabellen mit ihren verbundenen Zellen und der Kopfzeile |
+| Bilder im Format PNG und JPEG                      | Dateien, beschrieben durch ihren Alternativtext         |
+| Links auf Webseiten und E-Mail-Adressen            | Links                                                   |
+
+## Was nicht unverändert übernommen wird
+
+Jede dieser Stellen steht im Bericht, damit nichts unbemerkt verschwindet:
+
+- **Als einfacher Text übernommen:** Unterstreichung, Durchstreichung, Hervorhebung, Großbuchstaben
+  und Kapitälchen; Links in das Dokument selbst (Querverweise und Textmarken) und Links anderer
+  Art.
+- **Weggelassen:** Seiten- und Spaltenumbrüche, Fuß- und Endnoten, Kommentare, Bilder in anderen
+  Formaten (etwa EMF oder SVG) oder von außerhalb der Datei verknüpft, leere Listenpunkte und
+  Inhalte, die der Import nicht kennt, jeweils im Bericht genannt.
+- **Angepasst:** Ein Bild ohne Alternativtext wird durch seine Überschrift beschrieben; eine Tabelle
+  in einer Tabellenzelle wird in die Zelle aufgelöst; eine Kopfzeile mit verbundenen Zellen wird
+  eine gewöhnliche Zeile; eine Überschrift tiefer als fünf Abschnittsebenen wird ein fetter Absatz,
+  ein Listenpunkt tiefer als fünf Ebenen kommt auf die fünfte; eine Tabelle, die für ein Modul zu
+  groß ist, wird weggelassen.
+
+Prüfen Sie die genannten Stellen im Entwurf, bevor Sie ihn zur Prüfung geben: Ergänzen Sie die
+Beschreibung eines Bildes, einen Querverweis als Link auf ein Modul, eine Fußnote als Text.
+
+## Was abgewiesen wird
+
+- **Kein Word-Dokument:** eine ältere `.doc`-Datei, ein mit Kennwort geschütztes Dokument oder eine
+  Datei, die gar keine `.docx` ist. Speichern Sie sie erneut als Word-Dokument (`.docx`) ohne
+  Kennwort.
+- **Eine beschädigte Datei** oder eine mit Dokumenttyp-Deklaration: Sie wird ganz abgewiesen, nie
+  teilweise importiert.
+- **Zu groß oder zu komplex:** eine Datei, die sich zu weit mehr entpackt, als sie enthält (eine
+  ZIP-Bombe), die tiefer verschachtelt ist oder mehr enthält, als der Import liest, oder deren
+  Umwandlung zu viel Speicher oder Zeit braucht. Teilen Sie das Dokument in mehrere Dateien und
+  importieren Sie sie nacheinander.
+
+Die Datei wird in einem eigenen Prozess gelesen, begrenzt in Speicher und Zeit, und nichts außerhalb
+von ihr wird je geöffnet oder abgerufen.
+
+<ServerSetting lang="de">
+  Die Grenzen der Umwandlung sind
+  [`CCMS_IMPORT_CONVERT_MAX_MEMORY_MB`](/de/reference/settings#ccms_import_convert_max_memory_mb)
+  und
+  [`CCMS_IMPORT_CONVERT_TIMEOUT_MS`](/de/reference/settings#ccms_import_convert_timeout_ms);
+  das größte Hochladen ist
+  [`CCMS_IMPORT_MAX_BYTES`](/de/reference/settings#ccms_import_max_bytes).
+</ServerSetting>
+
+## Aus einem Skript
+
+Die ID des Importers ist `docx`. Ein Probelauf, mit der Sitzung einer angemeldeten Person in
+`cookies.txt`, wie [Für den Import anmelden](/de/guide/integrations/import-format#für-den-import-anmelden)
+zeigt:
+
+```sh
+curl -s -b cookies.txt -H "X-Ccms-Request: 1" \
+  -F file=@anleitung.docx -F importer=docx -F dryRun=true \
+  https://docs.example.com/api/imports
+```
+
+Was nicht übernommen wurde, steht in `meta.report.converterReport`; jede Meldung beginnt mit einem
+festen Code in Klammern, etwa `[footnote]`. Eine abgewiesene Datei ist 422 `invalid-docx`
+(`meta.reason`: `not-a-zip`, `not-a-docx`, `malformed`, `dtd-forbidden`), `invalid-archive` für
+ein Archiv, das sich nicht sicher lesen lässt, oder `import-too-large`.

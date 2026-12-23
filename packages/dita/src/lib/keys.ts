@@ -1,5 +1,5 @@
 import type { XmlElement, XmlNode } from '@openfolia/xml';
-import { DITA_FILTER_ATTRIBUTES } from '@openfolia/content-model';
+import { DITA_FILTER_ATTRIBUTES } from './mapping.js';
 import { attr, child, elements, nameOf, pushAll, tokens } from './elements.js';
 import type { DitaDoc, Project } from './load.js';
 import {

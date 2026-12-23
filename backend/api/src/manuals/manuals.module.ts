@@ -17,6 +17,7 @@ import { RenderManualPageAction } from './core/actions/render-manual-page.action
 import { RenderManualPdfAction } from './core/actions/render-manual-pdf.action.js';
 import { ResolveManualAction } from './core/actions/resolve-manual.action.js';
 import { GetUpdateGuideAction } from './core/actions/get-update-guide.action.js';
+import { ManualPdfOutputHandler } from './core/manual-pdf-output-handler.js';
 import { PdfRenderer } from './core/pdf-renderer.js';
 import { TypstPdfRenderer } from './repos/typst-pdf-renderer.js';
 
@@ -41,6 +42,8 @@ import { TypstPdfRenderer } from './repos/typst-pdf-renderer.js';
     RenderManualPageAction,
     ManualLayoutWarningsAction,
     { provide: PdfRenderer, useClass: TypstPdfRenderer },
+    // How a release's PDFs are made (#990): the `pdf` release output.
+    ManualPdfOutputHandler,
   ],
   exports: [ResolveManualAction, RenderManualPdfAction, PdfRenderer],
 })

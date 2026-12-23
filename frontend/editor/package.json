@@ -6,6 +6,7 @@
   "dependencies": {
     "@openfolia/content-editor-model": "workspace:*",
     "@openfolia/content-model": "workspace:*",
+    "@openfolia/project-config": "workspace:*",
     "@openfolia/theme": "workspace:*",
     "@openfolia/ui": "workspace:*"
   }

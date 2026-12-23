@@ -1,10 +1,5 @@
-import {
-  Module,
-  PageDesign,
-  ProjectConfig,
-  StrictProjectConfig,
-  Term,
-} from '@openfolia/content-model';
+import { Module, PageDesign, Term } from '@openfolia/content-model';
+import { ProjectConfig, StrictProjectConfig } from '@openfolia/project-config';
 import { z } from 'zod';
 import {
   resourceObject,

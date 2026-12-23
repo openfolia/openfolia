@@ -210,16 +210,92 @@ function quotes(later, finding) {
   );
 }
 
+/** Whether `later` holds `comment`'s URL outside its quoted lines (no further digit after it). */
+const holdsUrl = (comment, later) =>
+  Boolean(comment.url) &&
+  new RegExp(`${escape(comment.url)}(?!\\d)`).test(unquotedLines(later.body));
+
+/** The SHAs a body's own words say it is "fixed in" or "resolved in". */
+const fixShas = (body) =>
+  [
+    ...unquotedLines(body).matchAll(
+      new RegExp(String.raw`\b(?:fixed|resolved) in (${SHA_REF})`, 'gi'),
+    ),
+  ].map((match) => match[1].toLowerCase());
+
+/**
+ * A file's name without folders: with an extension (`y.ts`), or a known dotfile (`.env`,
+ * `.gitignore`, `.npmrc`; not a code word such as `.length`).
+ */
+const FILE_NAME =
+  /^[\w.-]*[\w-]\.[a-z][a-z0-9]*$|^\.(?:env|git|npm|nvm|node|prettier|eslint|editor|docker|tool)[\w.-]*$/i;
+/** A relative path's characters, folder by folder (`src/app/[id]/page.tsx`, `@scope/x`). */
+const PATH_CHARS = /^[\w.@~+[\]-]+(?:\/[\w.@~+[\]-]+)*\/?$/;
+
+/**
+ * The file paths a comment names: a backticked span with a slash in it as written
+ * (`src/app/[id]/page.tsx`, `scripts/`), or a backticked file name (`y.ts`, `.env`); or a bare
+ * word with a slash and an extension (x/y.ts). Links, absolute paths (`/api/items`, a route
+ * more often than a file) and globs or markup (`src/**`, `</div>`) are left out. A line or range (`:12`, `:42-58`, `#L12`) and a leading
+ * `./` are dropped, and a folder's trailing slash. A name without either (`Dockerfile`) is
+ * not told from a code word, so it names nothing.
+ */
+export function namedPaths(body) {
+  const text = String(body ?? '');
+  const bare = text
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .matchAll(/(?<![\w./-])((?:[\w.-]+\/)+[\w.-]*[\w-]\.[a-z][a-z0-9]*)/gi);
+  const strip = (word) =>
+    word.replace(/:\d[\d,:-]*$|#L\d.*$/, '').replace(/^(?:\.\/)+/, '');
+  const quoted = [...text.matchAll(/`([^`\s]+)`/g)]
+    .map((match) => strip(match[1]))
+    .filter((word) =>
+      word.includes('/') ? PATH_CHARS.test(word) : FILE_NAME.test(word),
+    );
+  const words = [...quoted, ...[...bare].map((match) => strip(match[1]))];
+  return [...new Set(words.map((word) => word.replace(/\/$/, '')))].filter(
+    Boolean,
+  );
+}
+
+/**
+ * Whether `later`, written by `comment`'s own login, answers it by a fix commit git vouches
+ * for: it says "fixed in <sha>" (or "resolved in"), and every such SHA is one of the PR's own
+ * commits after the comment that changes a file, one the comment names if it names any
+ * (`fixCommit(sha, createdAt, paths)`, the flow's git check). Its words alone ("doesn't
+ * apply", "by design") never answer its own login: that is the person's `--accept`.
+ */
+const ownFix = (comment, later, fixCommit) => {
+  const shas = fixShas(later.body);
+  const paths = namedPaths(comment.body);
+  return (
+    shas.length > 0 &&
+    shas.every((sha) => fixCommit(sha, comment.createdAt, paths) === true)
+  );
+};
+
+/**
+ * Whether `comment` is the shared login's (isOwn) under a login GitHub names: only that login,
+ * which no one else can answer, may answer itself by a fix commit.
+ */
+const sharedLogin = (comment, own) =>
+  login(comment) !== '' && isOwn(comment, own);
+
 /**
  * Whether `later` links `comment`: it holds its URL (as GitHub's "Copy link" gives it, followed
  * by no further digit: `#issuecomment-123` is not inside `#issuecomment-1234`) outside its
- * quoted lines, and someone else wrote it (an author never answers itself). A comment without a
- * URL can't be linked, so it stays open (merge:pr's usage).
+ * quoted lines, and someone else wrote it; or, for a comment of the shared login (sharedLogin),
+ * that login wrote it, naming a fix commit git vouches for (ownFix: its words alone never answer
+ * itself; another author never answers itself at all). A comment without a URL
+ * can't be linked, so it stays open (merge:pr's usage).
  */
-const links = (comment) => (later) =>
-  Boolean(comment.url) &&
-  login(later) !== login(comment) &&
-  new RegExp(`${escape(comment.url)}(?!\\d)`).test(unquotedLines(later.body));
+const links =
+  (comment, own = new Set(), fixCommit = () => false) =>
+  (later) =>
+    holdsUrl(comment, later) &&
+    (login(later) !== login(comment) ||
+      (sharedLogin(comment, own) && ownFix(comment, later, fixCommit)));
 
 /** Whether a body's own words (outside quoted lines) say the finding is fixed or doesn't apply. */
 const saysAnswered = (body) => {
@@ -251,8 +327,8 @@ function answeredBy(target, laters, linked) {
 }
 
 /** Whether `later` answers `comment`: links it, as a pure reply. */
-const answers = (comment) => (later) =>
-  links(comment)(later) && pureReply(later, comment);
+const answers = (comment, own, fixCommit) => (later) =>
+  links(comment, own, fixCommit)(later) && pureReply(later, comment);
 
 /**
  * Which comments hold until answered (by index): every one by another author that isn't wholly
@@ -261,13 +337,14 @@ const answers = (comment) => (later) =>
  * reply to an earlier held comment or review (links it, another author, raises nothing itself)
  * isn't one: else every answer would need an answer of its own.
  */
-function findings(comments, reviewFindings, own) {
+function findings(comments, reviewFindings, own, fixCommit) {
   const found = new Set();
   comments.forEach((comment, i) => {
     if (!needsAnswer(comment, own)) return;
     const reply =
       comments.some(
-        (earlier, j) => j < i && found.has(j) && answers(earlier)(comment),
+        (earlier, j) =>
+          j < i && found.has(j) && answers(earlier, own, fixCommit)(comment),
       ) || reviewFindings.some((review) => answersReview(review)(comment));
     if (!reply) found.add(i);
   });
@@ -279,7 +356,7 @@ function heldBy(comment, own) {
   const where = comment.url ? ` (${comment.url})` : '';
   const by = login(comment) || 'an unknown author';
   if (!isOwn(comment, own)) return `an unanswered comment by ${by}${where}`;
-  return `an unanswered security comment by ${by}${where} (yours: if it is no finding, edit it into a plain note, or have someone else answer it)`;
+  return `an unanswered security comment by ${by}${where} (yours: one login posts for everyone, so two ways out: a fix commit pushed to this PR after it, answered by a later comment that links it and says "fixed in <sha>"; or the person runs \`pnpm merge:pr … --accept <its URL> "<reason>"\` themselves)`;
 }
 
 const time = (value) =>
@@ -376,6 +453,15 @@ function reviewHolds(reviews, found, comments, own) {
  * linking comment decides. A review requesting
  * changes holds until its author approves; another author's later approval also clears their
  * own earlier review summaries. When unsure, it holds.
+ *
+ * One login for everyone (the agents, the coordinator, the hook, the person): a held comment of
+ * that login is also answered by a later one of the same login that links it and says "fixed
+ * in <sha>", when `fixCommit(sha, createdAt, paths)` (the flow's git check: one of the PR's
+ * own commits after the comment that changes a file, one of `paths` (namedPaths) if the comment
+ * names any; default: none is) vouches for every SHA it names; and by the
+ * person's `accept` (`[{ url, body? }]`, `pnpm merge:pr --accept`, this run only): each URL must
+ * be a held comment of the shared login, else that is the problem; with `body` (read at the
+ * preflight), the comment must still read so.
  */
 export function securityHold({
   pr,
@@ -383,15 +469,33 @@ export function securityHold({
   comments,
   reviews = [],
   viewer = null,
+  accept = [],
+  fixCommit = () => false,
 }) {
   const own = new Set([viewer, pr.author?.login].filter(Boolean));
   const open = threads.filter((thread) => !thread.isResolved);
   const reviewed = reviewFindings(reviews, own);
-  const found = findings(comments, reviewed, own);
-  const unanswered = comments.filter(
+  const found = findings(comments, reviewed, own, fixCommit);
+  const held = comments.filter(
     (comment, i) =>
       found.has(i) &&
-      !answeredBy(comment, comments.slice(i + 1), links(comment)),
+      !answeredBy(
+        comment,
+        comments.slice(i + 1),
+        links(comment, own, fixCommit),
+      ),
+  );
+  for (const { url, body } of accept) {
+    const comment = held.find((item) => item.url === url);
+    if (!comment || !isOwn(comment, own)) {
+      return `--accept ${url} is not a held comment of the shared login on PR #${pr.number}: --accept answers only the comments this PR's hold names as the shared login's own (another author's are answered by a reply). Nothing was accepted.`;
+    }
+    if (body !== undefined && comment.body !== body) {
+      return `--accept ${url}: the comment changed since merge:pr first read it. Read it again, then run this again. Nothing was accepted.`;
+    }
+  }
+  const unanswered = held.filter(
+    (comment) => !accept.some(({ url }) => url === comment.url),
   );
   const fromReviews = reviewHolds(reviews, reviewed, comments, own);
   if (open.length === 0 && unanswered.length === 0 && fromReviews.length === 0)

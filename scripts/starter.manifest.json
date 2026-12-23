@@ -1,0 +1,1178 @@
+{
+  "$comment": "What `pnpm starter:build` puts into a starter (scripts/starter-build.mjs). Each kit owns paths: the longest matching path wins, `.` is the fallback owner, `never` is left out of every starter. A left-out kit's `edits` unwire it from the files that stay; its `terms` must not appear in a starter without it. `composition` files are unwired by their imports of left-out paths. `forbidden` words never appear in any starter. CONTRIBUTING.md, \"Generate a starter\".",
+  "defaultKits": ["core", "documents"],
+  "supportedKits": [["core", "documents"]],
+  "kits": {
+    "core": {
+      "description": "The platform (access, audit, settings, notifications, webhooks, jobs, mail, backups, secrets), the Git workflow over modules and manifests (content, change sets, changes, comments, review, releases), the content model, the module editor, theme and ui, the editor shell, the tooling kit, the docs site and the deployment.",
+      "paths": ["."]
+    },
+    "documents": {
+      "description": "Manuals, variants, translations, terminology, checks, style review, page designs, preview, downloads, chunks, search and reports; PDF and HTML rendering; the embedder, the MCP server and the sandbox.",
+      "requires": ["core"],
+      "paths": [
+        "packages/render-typst",
+        "packages/render-html",
+        "packages/xliff",
+        "backend/api/src/manuals",
+        "backend/api/src/variants",
+        "backend/api/src/translations",
+        "backend/api/src/terms",
+        "backend/api/src/checks",
+        "backend/api/src/style-review",
+        "backend/api/src/page-designs",
+        "backend/api/src/preview",
+        "backend/api/src/downloads",
+        "backend/api/src/chunks",
+        "backend/api/src/search",
+        "backend/api/src/reports",
+        "backend/embedder",
+        "backend/mcp",
+        "backend/sandbox",
+        "frontend/editor/src/app/manuals",
+        "frontend/editor/src/app/terminology",
+        "frontend/editor/src/app/translations",
+        "frontend/editor/src/app/checks",
+        "frontend/editor/src/app/preview",
+        "frontend/editor/src/app/reports",
+        "frontend/editor/src/app/search"
+      ]
+    },
+    "techdoc": {
+      "description": "Technical documentation exchange: the DITA and iiRDS exports, the bundle importers and their connectors, and the reader portal. Not yet supported in a starter.",
+      "requires": ["documents"],
+      "terms": ["iirds", "dita", "ditamap", "ditaval"],
+      "paths": [
+        "packages/dita",
+        "packages/docx",
+        "packages/iirds",
+        "frontend/portal",
+        "connectors",
+        "backend/api/src/dita",
+        "backend/api/src/iirds",
+        "backend/api/src/imports",
+        "backend/api/src/imports/imports.settings.spec.ts",
+        "backend/api/src/imports/imports.audit-actions.spec.ts",
+        "backend/api/src/package-sends",
+        "backend/api/tests/dita-imports.e2e.spec.ts",
+        "backend/api/tests/docx-imports.e2e.spec.ts",
+        "backend/api/tests/dita-derived-notices.e2e.spec.ts",
+        "backend/api/tests/project-config-meta.e2e.spec.ts",
+        "backend/api/tests/dita-packages.e2e.spec.ts",
+        "backend/api/tests/iirds-packages.e2e.spec.ts",
+        "backend/api/tests/imports.e2e.spec.ts",
+        "backend/api/tests/import-held-blobs.e2e.spec.ts",
+        "backend/api/tests/import-connectors.e2e.spec.ts",
+        "backend/api/tests/fakes/fake-import-store.ts",
+        "backend/api/tests/iirds",
+        "backend/api/src/project-config.spec.ts",
+        "backend/api/src/__snapshots__/project-config.spec.ts.snap",
+        "frontend/editor/src/app/admin/import",
+        "frontend/editor-e2e/specs/import.spec.ts",
+        "frontend/editor-e2e/specs/word-import.spec.ts",
+        "frontend/editor-e2e/src/import-bundle.ts",
+        "frontend/docs/content/docs/guide/admin/import.mdx",
+        "frontend/docs/content/docs/guide/admin/import.de.mdx",
+        "frontend/docs/content/docs/guide/integrations/dita-import.mdx",
+        "frontend/docs/content/docs/guide/integrations/dita-import.de.mdx",
+        "frontend/docs/content/docs/guide/integrations/word-import.mdx",
+        "frontend/docs/content/docs/guide/integrations/word-import.de.mdx",
+        "frontend/docs/content/docs/guide/integrations/import-format.mdx",
+        "frontend/docs/content/docs/guide/integrations/import-format.de.mdx",
+        "frontend/docs/content/docs/guide/integrations/connectors.mdx",
+        "frontend/docs/content/docs/guide/integrations/connectors.de.mdx",
+        "frontend/docs/content/docs/guide/releases/dita.mdx",
+        "frontend/docs/content/docs/guide/releases/dita.de.mdx",
+        "frontend/docs/content/docs/guide/releases/iirds.mdx",
+        "frontend/docs/content/docs/guide/releases/iirds.de.mdx",
+        "frontend/docs/content/docs/guide/portal",
+        "frontend/docs/public/images/guide/en/admin-import.webp",
+        "frontend/docs/public/images/guide/de/admin-import.webp",
+        "frontend/docs/public/images/guide/en/portal-start-page.webp",
+        "frontend/docs/public/images/guide/de/portal-start-page.webp",
+        "frontend/docs/public/images/guide/en/portal-update-guide.webp",
+        "frontend/docs/public/images/guide/de/portal-update-guide.webp",
+        "deploy/docker/portal",
+        "docs/dita-export.md",
+        "docs/dita-import.md",
+        "docs/iirds-export.md"
+      ],
+      "edits": [
+        {
+          "file": "backend/api/README.md",
+          "remove": [
+            "`imports` (`CCMS_IMPORT_*`), ",
+            " and `package-sends` (`CCMS_PACKAGE_SEND*`, with their old `CCMS_DITA_SEND*` names and the check that each agrees with its new one, #1000)"
+          ]
+        },
+        {
+          "file": "backend/api/src/project/api/project.controller.ts",
+          "remove": [
+            " With an iiRDS mapping (`iirds`), `meta.iirdsIssues` checks it against the rest: what it leaves unmapped, keys naming nothing; with a DITA mapping (`dita`), `meta.ditaIssues` lists its values naming nothing configured;"
+          ]
+        },
+        {
+          "file": "backend/api/src/project/api/project.resources.ts",
+          "remove": ["an iiRDS or a DITA mapping, or "]
+        },
+        {
+          "file": "backend/api/src/base/core/media-extension.ts",
+          "remove": ["an iiRDS or DITA package, "]
+        },
+        {
+          "file": "backend/api/tests/derived-notices.e2e.spec.ts",
+          "remove": [
+            " (refused as a DITA package: `dita-derived-notices.e2e.spec.ts`)"
+          ]
+        },
+        {
+          "file": "packages/content-model/src/lib/config-sections.ts",
+          "remove": [
+            " (what the iiRDS mapping leaves\n * unmapped, what the DITA mapping names that is not configured)",
+            ", e.g. `iirdsIssues`"
+          ]
+        },
+        {
+          "file": "frontend/docs/agents/agents.mdx",
+          "remove": ["portal, ", ", `portal`"]
+        },
+        {
+          "file": "frontend/docs/agents/agents.de.mdx",
+          "remove": ["portal, ", ", `portal`"]
+        },
+        {
+          "file": "frontend/docs/content/docs/index.mdx",
+          "remove": [
+            ", and a reader portal",
+            "a [portal](/guide/portal) your\nreaders browse and search, "
+          ]
+        },
+        {
+          "file": "frontend/docs/content/docs/index.de.mdx",
+          "remove": [
+            " und ein\nLeseportal",
+            ", ein [Portal](/de/guide/portal), das\nIhre Leser durchsuchen und lesen,"
+          ]
+        },
+        {
+          "file": "frontend/docs/content/docs/self-hosting.mdx",
+          "remove": [
+            "| `portal`   | Optional: the reader portal, rebuilt after each release ([Portal](/guide/portal/compose)). |\n"
+          ]
+        },
+        {
+          "file": "frontend/docs/content/docs/self-hosting.de.mdx",
+          "remove": [
+            "| `portal`   | Optional: das Leseportal, nach jeder Veröffentlichung neu erstellt ([Portal](/de/guide/portal/compose)). |\n"
+          ]
+        },
+        {
+          "file": "frontend/editor/src/i18n/en.json",
+          "removeKeys": [
+            "admin.import",
+            "admin.tabs.import",
+            "admin.titles.import",
+            "sandbox.importsOff.description"
+          ]
+        },
+        {
+          "file": "frontend/editor/src/i18n/de.json",
+          "removeKeys": [
+            "admin.import",
+            "admin.tabs.import",
+            "admin.titles.import",
+            "sandbox.importsOff.description"
+          ]
+        },
+        {
+          "file": "frontend/editor/src/app/app.routes.ts",
+          "remove": [
+            "  // Imports check against the default branch, never the chosen change set's.\n  'import',\n",
+            "  import: () => import('./admin/import/import.page').then((m) => m.ImportPage),\n"
+          ]
+        },
+        {
+          "file": "frontend/editor/src/app/shell/nav.ts",
+          "remove": [
+            "  {\n    // Content brought in from elsewhere (#93): importer, file, options, dry run, import.\n    label: 'editor.admin.tabs.import',\n    path: 'import',\n    help: 'guide.admin.import',\n    group: 'content',\n    title: 'editor.admin.titles.import',\n  },\n"
+          ]
+        },
+        {
+          "file": "frontend/docs/content/docs/guide/meta.json",
+          "removeItems": { "pages": ["portal"] }
+        },
+        {
+          "file": "frontend/docs/content/docs/guide/meta.de.json",
+          "removeItems": { "pages": ["portal"] }
+        },
+        {
+          "file": "frontend/docs/content/docs/guide/admin/meta.json",
+          "removeItems": { "pages": ["import"] }
+        },
+        {
+          "file": "frontend/docs/content/docs/guide/admin/meta.de.json",
+          "removeItems": { "pages": ["import"] }
+        },
+        {
+          "file": "frontend/docs/content/docs/guide/releases/meta.json",
+          "removeItems": { "pages": ["iirds", "dita"] }
+        },
+        {
+          "file": "frontend/docs/content/docs/guide/releases/meta.de.json",
+          "removeItems": { "pages": ["iirds", "dita"] }
+        },
+        {
+          "file": "frontend/docs/content/docs/guide/integrations/meta.json",
+          "removeItems": {
+            "pages": [
+              "import-format",
+              "dita-import",
+              "word-import",
+              "connectors"
+            ]
+          }
+        },
+        {
+          "file": "frontend/docs/content/docs/guide/integrations/meta.de.json",
+          "removeItems": {
+            "pages": [
+              "import-format",
+              "dita-import",
+              "word-import",
+              "connectors"
+            ]
+          }
+        },
+        { "file": "nx.json", "remove": [",\n        \"frontend/portal/**\""] },
+        { "file": "pnpm-workspace.yaml", "remove": ["  - 'connectors/*'\n"] },
+        {
+          "file": "backend/api/src/components.ts",
+          "remove": ["  'dita',\n", "  'iirds',\n", "  'imports',\n"]
+        },
+        {
+          "file": "backend/api/vitest.config.mts",
+          "remove": [
+            "\nimport { VALIDATOR_DIR } from './tests/iirds/fetch-validator.js';\n\nconst iirdsValidator = `${VALIDATOR_DIR}/src`;\n",
+            "  // The official iiRDS validator's rules (fetched when the tests start,\n  // `tests/iirds/fetch-validator.ts`) import with the tool's own `@/` alias and `jsonld` (for an iiRDS/H rule\n  // these tests never run).\n  resolve: {\n    alias: [\n      { find: /^@\\/(.*)$/, replacement: `${iirdsValidator}/$1` },\n      {\n        find: /^jsonld$/,\n        replacement: `${import.meta.dirname}/tests/iirds/jsonld-stub.ts`,\n      },\n    ],\n  },\n",
+            "\n    // And fetches the iiRDS validator's rules once (`tests/iirds/fetch-validator.ts`).",
+            ", 'tests/iirds/fetch-validator.ts'"
+          ]
+        },
+        {
+          "file": "backend/api/eslint.config.mjs",
+          "remove": [
+            "    // Third-party files, copied verbatim (tests/iirds/vendor/README.md).\n",
+            " 'tests/iirds/vendor/**',"
+          ]
+        },
+        {
+          "file": ".gitignore",
+          "remove": [
+            "# The iiRDS validator rules the API tests fetch (backend/api/tests/iirds/fetch-validator.ts)\nbackend/api/.cache/\n# The OASIS DITA grammar files the DITA tests fetch (packages/dita/src/testing/fetch-grammars.ts)\npackages/dita/.cache/\n"
+          ]
+        },
+        {
+          "file": ".prettierignore",
+          "remove": [
+            "# Third-party files, copied verbatim (backend/api/tests/iirds/vendor/README.md)\nbackend/api/tests/iirds/vendor/\n# Fetched by the tests, third-party (backend/api/tests/iirds/fetch-validator.ts)\nbackend/api/.cache/\n"
+          ]
+        },
+        {
+          "file": ".dockerignore",
+          "remove": [
+            "# Third-party files the API tests fetch, never redistributed (backend/api/tests/iirds/fetch-validator.ts)\nbackend/api/.cache\n"
+          ]
+        },
+        {
+          "file": "CLAUDE.md",
+          "remove": [
+            "| `packages/iirds`                | `iirds`                | the iiRDS mapping and its `openfolia.yaml` section                                  |\n",
+            "| `frontend/portal`               | `portal`               | the static portal per audience and language (Astro, Pagefind), built from the API   |\n"
+          ]
+        },
+        {
+          "file": "frontend/editor/tools/i18n.test.mjs",
+          "remove": [
+            "const DITA = 'a DITA package route: no editor screen reads one';\nconst IIRDS = 'an iiRDS package route: no editor screen reads one';\n",
+            "const IMPORTS =\n  'the content import (`/imports`, `/importers`): no editor screen starts or reads one';\n"
+          ]
+        },
+        {
+          "file": "frontend/editor-e2e/screenshots/admin.shots.ts",
+          "remove": [
+            "import { exampleBundle } from '../src/import-bundle.ts';\n",
+            "  test('import', async ({ page, save, l }) => {\n    // A dry run only: it is kept on the server for an hour and changes nothing.\n    await signIn(page, USERS.admin);\n    await openAdmin(page, 'import', l('admin.titles.import'));\n    await page.locator('#import-file-zone').setInputFiles({\n      name: 'wiki-export.zip',\n      mimeType: 'application/zip',\n      buffer: exampleBundle(''),\n    });\n    await page.locator('[data-slot=\"dry-run\"]').click();\n    await expect(page.locator('[data-slot=\"counts\"]')).toBeVisible();\n    await save('admin-import');\n  });\n\n"
+          ]
+        }
+      ]
+    }
+  },
+  "never": {
+    "$comment": "Left out of every starter: this repository's own history, its demo and this generator (with its workflow). `written` are paths the starter's own tools write (the release step's history, the baseline migration it makes once installed): naming them is no finding.",
+    "written": [
+      "CHANGELOG.md",
+      "changelog",
+      "release-notes",
+      "backend/api/migrations"
+    ],
+    "edits": [
+      {
+        "file": "kit.config.json",
+        "remove": ["  \"mergeCheckRun\": null,\n"]
+      },
+      {
+        "file": "package.json",
+        "remove": [
+          "    \"demo:start\": \"node scripts/demo/demo.mjs start\",\n    \"demo:reset\": \"node scripts/demo/demo.mjs reset\",\n    \"demo:stop\": \"node scripts/demo/demo.mjs stop\",\n    \"demo:status\": \"node scripts/demo/demo.mjs status\",\n    \"demo:stills\": \"node scripts/demo/stills.mjs\",\n",
+          ",\n    \"starter:build\": \"node scripts/starter-build.mjs\""
+        ]
+      },
+      {
+        "file": "frontend/docs/content/docs/guide/self-hosting/meta.json",
+        "removeItems": { "pages": ["sandbox"] }
+      },
+      {
+        "file": "frontend/docs/content/docs/meta.json",
+        "removeItems": { "pages": ["demo", "starter"] }
+      },
+      {
+        "file": "frontend/docs/content/docs/meta.de.json",
+        "removeItems": { "pages": ["demo", "starter"] }
+      },
+      {
+        "file": "frontend/docs/README.md",
+        "remove": [" `/demo` (#32),"]
+      },
+      {
+        "file": "frontend/docs/content/docs/guide/self-hosting/meta.de.json",
+        "removeItems": { "pages": ["sandbox"] }
+      }
+    ],
+    "paths": [
+      "CHANGELOG.md",
+      "changelog",
+      "release-notes",
+      ".github/workflows/starter.yml",
+      "backend/api/migrations",
+      "docs/demo-videos.md",
+      "docs/features.md",
+      "docs/assets",
+      "scripts/demo",
+      "deploy/compose.demo.yaml",
+      "deploy/docker/demo",
+      "deploy/docker/sandbox",
+      "deploy/sandbox-test.sh",
+      "deploy/sandbox-client.mjs",
+      "deploy/launcher-test.sh",
+      "deploy/launcher-client.mjs",
+      "deploy/launcher-parallel-loads.mjs",
+      "backend/sandbox-launcher",
+      "frontend/docs/content/docs/guide/self-hosting/sandbox.mdx",
+      "frontend/docs/content/docs/guide/self-hosting/sandbox.de.mdx",
+      "backend/api/src/audit/repos/audit-sink-upgrade.spec.ts",
+      "backend/api/src/backups/repos/backups-upgrade.spec.ts",
+      "backend/api/src/branding/repos/branding-upgrade.spec.ts",
+      "backend/api/src/search/repos/search-scope-sets-upgrade.spec.ts",
+      "backend/api/src/settings/repos/enforced-sso-upgrade.spec.ts",
+      "frontend/docs/content/docs/demo.mdx",
+      "frontend/docs/content/docs/demo.de.mdx",
+      "scripts/__tests__/compose-demo.test.ts",
+      "scripts/__tests__/demo-bed.test.ts",
+      "scripts/__tests__/demo-content.test.ts",
+      "scripts/__tests__/demo-editor.test.ts",
+      "scripts/__tests__/demo-hero-story.test.ts",
+      "scripts/__tests__/demo-hero.test.ts",
+      "scripts/__tests__/demo-look.test.ts",
+      "scripts/__tests__/demo-manual-builder.test.ts",
+      "scripts/__tests__/demo-releases.test.ts",
+      "scripts/__tests__/demo-review.test.ts",
+      "scripts/__tests__/demo-setup.test.ts",
+      "scripts/__tests__/demo-voice.test.ts",
+      "frontend/docs/content/docs/starter.mdx",
+      "frontend/docs/content/docs/starter.de.mdx",
+      "scripts/starter-build.mjs",
+      "scripts/starter-plan.mjs",
+      "scripts/starter.manifest.json",
+      "scripts/starter-readme.md",
+      "scripts/starter",
+      "scripts/__tests__/starter-plan.test.ts"
+    ]
+  },
+  "sample": {
+    "$comment": "What only a starter has, never run here: the \"Notes\" sample component and the starter's own CI (`.github/workflows/check.yml`, which merge:pr waits for). Its files are under `source` at the paths they take in a starter, and its `edits` (`insert`, and `addKeys` for the editor's translations) wire it into the registries, the editor, the docs and kit.config.json. Changing it: CONTRIBUTING.md, \"Generate a starter\".",
+    "source": "scripts/starter/sample",
+    "edits": [
+      {
+        "file": "kit.config.json",
+        "insert": [
+          {
+            "after": "  \"ownPort\": 3100,\n",
+            "text": "  \"mergeCheckRun\": \"check\",\n"
+          }
+        ]
+      },
+      {
+        "file": ".env.example",
+        "insert": [
+          {
+            "after": "CCMS_STYLE_REVIEW_TIMEOUT_MS=\n\n",
+            "text": "# Notes (/notes): the longest note body, in characters; a longer one is refused with 422 note-too-long\n# (meta.max says the limit). Whole number from 1 to 1000000 (default: 20000).\nCCMS_NOTES_MAX_LENGTH=\n\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/README.md",
+        "insert": [
+          {
+            "after": "- **One process**: the counts and the clock are kept in memory, for one API process per sandbox (`CCMS_ROLE` other than `all` refuses to start). The API does not end itself at `endsAt`: the launcher that started it deletes it.\n\n",
+            "text": "## The Notes sample: adding a component\n\nThe `notes` component (`src/notes/`) is a small, complete example of a component of your own: short plain-text notes in Postgres, read with `notes.read`, written, edited and deleted with `notes.write`. Copy its shape for a new component. The table lists the registries it joins; a few more files name it too (the webhook tables check, the notification's group and email, the editor's navigation, routes and translations), and `git grep -n -i notes` lists them all.\n\n| What                | The component's file                                                             | Registered in                                                                               |\n| ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |\n| The Nest module     | `notes.module.ts`                                                                | `src/app.module.ts` (imports), `src/components.ts` (`DOMAIN_COMPONENTS`, for the lint rule) |\n| Settings            | `notes.settings.ts` (`CCMS_NOTES_MAX_LENGTH`)                                    | `src/settings.ts`, and documented in `.env.example`                                         |\n| Permissions         | `notes.permissions.ts` (`notes.read`, `notes.write`)                             | `src/permissions.ts` (a new group goes at the end)                                          |\n| Audit actions       | `notes.audit-actions.ts` (`note.create`, `note.edit`, `note.delete`)             | `src/audit-actions.ts`                                                                      |\n| A webhook event     | `notes.webhook-events.ts` (`note.created`), `core/note-webhook-handler.ts`       | `src/webhook-events.ts`; the handler is found among the app's providers as it starts        |\n| A notification kind | `notes.notification-kinds.ts` (`note.changed`), `core/note-recipient-handler.ts` | `src/notification-kinds.ts` (and `'note'` in `NOTIFICATION_SUBJECTS`); the handler as above |\n| Tables              | `repos/notes.tables.ts`, re-exported by `notes.schema.ts`                        | `src/database/schema.ts`, `COMPONENT_SCHEMAS` (`src/database/component-schemas.ts`)         |\n| Error codes         | `note-too-long`, `note-version-conflict`                                         | `error-codes.yaml`                                                                          |\n\n- **Its layers** follow \"Structure\": actions in `core/actions/` (one `handle()` each), the `NoteStore` and `NoteEvents` ports in `core/`, their Drizzle and outbox adapters in `repos/`, the controller and the JSON:API resources in `api/`. Each write runs in one transaction with its audit event and its outbox event, so a webhook or a notification goes out only for a change that was saved.\n- **Its tests**: the actions against the in-memory fakes (`tests/fakes/fake-note-store.ts`), the handlers, the settings and the audit actions in `src/notes/`, the routes in `tests/notes.e2e.spec.ts`; the registry specs (`src/permissions.spec.ts`, `src/webhook-events.spec.ts`, `src/notification-kinds.spec.ts`, the handlers' loaders) list what each component registers. The editor's page is `frontend/editor/src/app/notes/` with its browser flow in `frontend/editor-e2e/specs/notes.spec.ts`; the user guide's page is `guide/notes`.\n- **A schema change** of your component: edit its tables and generate a migration (`pnpm nx run api:db-generate -- --name <what>`, see \"Database\"). The first migration of a new repository is a baseline of every component.\n- **Removing it**: delete `src/notes/`, its fakes, tests, editor page, browser flow and docs pages, and the lines naming it in the files `git grep` lists; then generate a migration that drops its table.\n\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/error-codes.yaml",
+        "insert": [
+          {
+            "after": "  when: The file is XML but not an XLIFF document.\n",
+            "text": "note-too-long:\n  status: 422\n  when: \"A note's body holds at most … characters (`meta.max`, the server's `CCMS_NOTES_MAX_LENGTH`).\"\nnote-version-conflict:\n  status: 409\n  when: 'The note is at version …, not …: it was changed meanwhile. Read it again (`meta.version`: the current one).'\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/app.module.ts",
+        "insert": [
+          {
+            "after": "import { ScimModule } from './scim/scim.module.js';\n",
+            "text": "import { NotesModule } from './notes/notes.module.js';\n"
+          },
+          {
+            "after": "    OfflinePackagesModule,\n",
+            "text": "    NotesModule,\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/audit-actions.ts",
+        "insert": [
+          {
+            "after": "import { WEBHOOK_AUDIT_ACTIONS } from './webhooks/webhooks.audit-actions.js';\n",
+            "text": "import { NOTE_AUDIT_ACTIONS } from './notes/notes.audit-actions.js';\n"
+          },
+          {
+            "after": "  WEBHOOK_AUDIT_ACTIONS,\n",
+            "text": "  NOTE_AUDIT_ACTIONS,\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/components.ts",
+        "insert": [
+          {
+            "after": "  'modules',\n",
+            "text": "  'notes',\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/database/component-schemas.ts",
+        "insert": [
+          {
+            "after": "import * as webhooks from '../webhooks/webhooks.schema.js';\n",
+            "text": "import * as notes from '../notes/notes.schema.js';\n"
+          },
+          {
+            "after": "  scim: { tables: scim },\n",
+            "text": "  notes: { tables: notes },\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/database/schema.ts",
+        "insert": [
+          {
+            "after": "export * from '../scim/scim.schema.js';\n",
+            "text": "export * from '../notes/notes.schema.js';\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/mail/core/templates/notification-templates.ts",
+        "insert": [
+          {
+            "after": "    'backup.overdue': 'overdue backups',\n",
+            "text": "    'note.changed': 'changes to your notes by others',\n"
+          },
+          {
+            "after": "    'backup.overdue': 'überfällige Backups',\n",
+            "text": "    'note.changed': 'Änderungen anderer an Ihren Notizen',\n"
+          },
+          {
+            "after": "        return `Seit mehr als ${item.hours ?? 26} Stunden kein gutes Backup`;\n",
+            "text": "      case 'note.changed':\n        return `${by} hat Ihre Notiz${title ? ` ${title}` : ''} geändert`;\n"
+          },
+          {
+            "after": "      return `No good backup for more than ${item.hours ?? 26} hours`;\n",
+            "text": "    case 'note.changed':\n      return `${by} changed your note${title ? ` ${title}` : ''}`;\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/notification-kinds.spec.ts",
+        "insert": [
+          {
+            "after": "  ['sign-in.break-glass', 'access', null, null],\n",
+            "text": "  ['note.changed', 'notes', 'review', 'app'],\n"
+          },
+          {
+            "after": "      'user',\n",
+            "text": "      'note',\n"
+          },
+          {
+            "after": "        'lock.break',\n",
+            "text": "        'note.changed',\n"
+          },
+          {
+            "after": "      'backup.overdue': 'email',\n",
+            "text": "      'note.changed': 'app',\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/notification-kinds.ts",
+        "insert": [
+          {
+            "after": "import { TRANSLATION_NOTIFICATION_KINDS } from './translations/translations.notification-kinds.js';\n",
+            "text": "import { NOTE_NOTIFICATION_KINDS } from './notes/notes.notification-kinds.js';\n"
+          },
+          {
+            "after": "  'user',\n",
+            "text": "  'note',\n"
+          },
+          {
+            "after": "    ACCESS_NOTIFICATION_KINDS,\n",
+            "text": "    NOTE_NOTIFICATION_KINDS,\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/notifications/api/notification-recipient-handlers.loader.spec.ts",
+        "insert": [
+          {
+            "after": "  readonly group = 'access';\n}\n",
+            "text": "@Injectable()\nclass Notes extends Stub {\n  readonly group = 'notes';\n}\n"
+          },
+          {
+            "after": "      [ChangeSets, Translations, Releases, Backups",
+            "text": ", Notes"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/notifications/api/notification.resources.ts",
+        "insert": [
+          {
+            "after": "      'What happened: the event’s topic. `change-set.submit` (a change set to review), `change-set.return`, `change-set.approve`, `change-set.sign-off`, `change-set.merge` (your change set), `lock.break` (your locks were broken), `translation.imported`, `translation.import-failed` (your import), `release.output-failed`, `release.output-recovered` (a file told failed is ready after all), `release.published` (a major release of a manual you read)",
+            "text": ", `note.changed` (someone else edited or deleted your note)"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/notifications/core/actions/send-notification-emails.action.ts",
+        "insert": [
+          {
+            "after": "): 'change-set' | 'translation' | 'release' | 'backup' ",
+            "text": "| 'note' "
+          },
+          {
+            "after": "  if (kind.startsWith('release.')) return 'release';\n",
+            "text": "  // A note's email has no link (no case for it below); in the editor, its notification opens\n  // the note.\n  if (kind.startsWith('note.')) return 'note';\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/notifications/core/fan-out-recipients.spec.ts",
+        "insert": [
+          {
+            "after": "const otherAdmin = only('admin-other', ['content.read']);\n",
+            "text": "/** Writes notes (`notes`): hears of others changing them. */\nconst noteWriter = only('note-writer', ['notes.read', 'notes.write']);\n"
+          },
+          {
+            "after": "  otherAdmin,\n",
+            "text": "  noteWriter,\n"
+          },
+          {
+            "after": "      'sign-in.break-glass',\n",
+            "text": "      'note.changed',\n"
+          },
+          {
+            "after": "      await made(s, 'sign-in.break-glass', { userId: admin.id }),\n    ).toBeUndefined();\n  });\n\n",
+            "text": "  it('note.changed: the note’s author, never the person who changed it', async () => {\n    const s = setUp();\n    const noteId = '01900000-0000-7000-8000-000000000001';\n    const changed = (actor: Actor) =>\n      made(s, 'note.changed', {\n        noteId,\n        title: 'Shopping',\n        author: by(noteWriter),\n        actor: by(actor),\n        change: 'delete',\n      });\n    expect(await changed(admin)).toEqual([\n      {\n        recipient: noteWriter.id,\n        kind: 'note.changed',\n        subject: { type: 'note', id: noteId },\n        payload: {\n          noteId,\n          title: 'Shopping',\n          by: by(admin),\n          change: 'delete',\n        },\n      },\n    ]);\n    expect(await changed(noteWriter)).toEqual([]);\n  });\n\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/notifications/core/notification-recipient-handler.spec.ts",
+        "insert": [
+          {
+            "after": "const GROUPS = ['change-sets', 'translations', 'releases', 'backups', 'access'];\n",
+            "text": "GROUPS.push('notes');\n"
+          },
+          {
+            "after": "    const handlers = new NotificationRecipientHandlers([\n",
+            "text": "      new Handler('notes'),\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/permissions.spec.ts",
+        "insert": [
+          {
+            "after": "      \"Provision users and groups from a directory over SCIM 2.0 (#377): held by the service account a directory's token belongs to, and only there (`/scim/v2` refuses anyone else).\",\n    global: true,\n    read: false,\n  },\n",
+            "text": "  {\n    key: 'notes.read',\n    group: 'notes',\n    labelKey: 'editor.admin.permissions.notesRead',\n    description: 'Read notes.',\n    global: true,\n    read: false,\n  },\n  {\n    key: 'notes.write',\n    group: 'notes',\n    labelKey: 'editor.admin.permissions.notesWrite',\n    description: 'Write notes, and edit and delete any note.',\n    global: true,\n    read: false,\n  },\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/permissions.ts",
+        "insert": [
+          {
+            "after": "import { WEBHOOK_PERMISSIONS } from './webhooks/webhooks.permissions.js';\n",
+            "text": "import { NOTE_PERMISSIONS } from './notes/notes.permissions.js';\n"
+          },
+          {
+            "after": "  SCIM_PERMISSIONS,\n",
+            "text": "  NOTE_PERMISSIONS,\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/settings.ts",
+        "insert": [
+          {
+            "after": "import { STYLE_REVIEW_SETTINGS } from './style-review/style-review.settings.js';\n",
+            "text": "import { NOTES_SETTINGS } from './notes/notes.settings.js';\n"
+          },
+          {
+            "after": "  PACKAGE_SEND_SETTINGS,\n",
+            "text": "  NOTES_SETTINGS,\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/webhook-events.spec.ts",
+        "insert": [
+          {
+            "after": "    topic: 'translation.imported',\n  },\n",
+            "text": "  { type: 'note.created', group: 'notes', topic: 'note.created' },\n"
+          },
+          {
+            "after": "      'translation.imported': ['translation.imported'],\n",
+            "text": "      'note.created': ['note.created'],\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/webhook-events.ts",
+        "insert": [
+          {
+            "after": "import { registerWebhookEvents } from './webhooks/core/webhook-event-registry.js';\n",
+            "text": "import { NOTE_WEBHOOK_EVENTS } from './notes/notes.webhook-events.js';\n"
+          },
+          {
+            "after": "  TRANSLATION_WEBHOOK_EVENTS,\n",
+            "text": "  NOTE_WEBHOOK_EVENTS,\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/webhooks/api/webhook-event-handlers.loader.spec.ts",
+        "insert": [
+          {
+            "after": "  readonly group = 'translations';\n}\n",
+            "text": "@Injectable()\nclass Notes extends Stub {\n  readonly group = 'notes';\n}\n"
+          },
+          {
+            "after": "@Module({ providers: [Translations",
+            "text": ", Notes"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/webhooks/core/actions/webhooks.actions.spec.ts",
+        "insert": [
+          {
+            "after": "    ).rejects.toMatchObject({ code: 'forbidden' });\n    const everything = {\n      ...actorWith([\n        'webhook.manage',\n        'content.read',\n        'content.read.draft',\n        'translation.manage',\n",
+            "text": "        'notes.read',\n"
+          },
+          {
+            "after": "    });\n    const everything = {\n      ...actorWith([\n        'webhook.manage',\n        'content.read',\n        'content.read.draft',\n        'translation.manage',\n",
+            "text": "        'notes.read',\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/webhooks/core/webhook-event-handler.spec.ts",
+        "insert": [
+          {
+            "after": "  new Handler('change-sets'),\n  new Handler('translations'),\n",
+            "text": "  new Handler('notes'),\n"
+          },
+          {
+            "after": "      changeSets,\n      translations,\n",
+            "text": "      new Handler('notes'),\n"
+          },
+          {
+            "after": "      changeSets!,\n",
+            "text": "      new Handler('notes'),\n"
+          },
+          {
+            "after": "        a.roles.some((r) => r.permissions.includes('content.read.draft')),\n      ),\n",
+            "text": "      new Handler('notes'),\n"
+          },
+          {
+            "after": "      new Handler('translations', [], () => false),\n",
+            "text": "      new Handler('notes'),\n"
+          },
+          {
+            "after": "        translations,\n",
+            "text": "        new Handler('notes'),\n"
+          },
+          {
+            "after": "        new Handler('translations'),\n",
+            "text": "        new Handler('notes'),\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/src/webhooks/repos/webhooks.tables.ts",
+        "insert": [
+          {
+            "after": "      sql`cardinality(${t.events}) between 1 and 20 and ${t.events} <@ array['manual.released', 'module.released', 'module.deprecated', 'manual.deprecated', 'release.withdrawn', 'translation.imported'",
+            "text": ", 'note.created'"
+          },
+          {
+            "after": "      sql`${t.event} in ('manual.released', 'module.released', 'module.deprecated', 'manual.deprecated', 'release.withdrawn', 'translation.imported', '",
+            "text": "note.created', '"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/tests/fakes/fake-webhooks.ts",
+        "insert": [
+          {
+            "after": "import { TranslationWebhookHandler } from '../../src/translations/core/translation-webhook-handler.js';\n",
+            "text": "import { NoteWebhookHandler } from '../../src/notes/core/note-webhook-handler.js';\n"
+          },
+          {
+            "after": "    new TranslationWebhookHandler(),\n",
+            "text": "    new NoteWebhookHandler(),\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/tests/fakes/notification-recipients.ts",
+        "insert": [
+          {
+            "after": "import { TranslationRecipientHandler } from '../../src/translations/core/translation-recipient-handler.js';\n",
+            "text": "import { NoteRecipientHandler } from '../../src/notes/core/note-recipient-handler.js';\n"
+          },
+          {
+            "after": "    new AccessRecipientHandler(),\n",
+            "text": "    new NoteRecipientHandler(),\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/tests/openapi.e2e.spec.ts",
+        "insert": [
+          {
+            "after": "        '/modules/{lang}/{id}/preview',\n",
+            "text": "        '/notes',\n        '/notes/{noteId}',\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/tests/routes.ts",
+        "insert": [
+          {
+            "after": "  token: 'n'.repeat(40),\n",
+            "text": "  noteId: '00000000-0000-7000-8000-000000000000',\n"
+          },
+          {
+            "after": "      meta: { version: 0, baseCommit: '0'.repeat(40) },\n    },\n",
+            "text": "  'POST /notes': {\n    data: { type: 'Note', attributes: { title: 'Route walk' } },\n  },\n  'PATCH /notes/:noteId': {\n    data: {\n      type: 'Note',\n      id: '00000000-0000-7000-8000-000000000000',\n      attributes: { title: 'Route walk' },\n    },\n    meta: { version: 1 },\n  },\n"
+          }
+        ]
+      },
+      {
+        "file": "backend/api/tests/webhook-payloads.e2e.spec.ts",
+        "insert": [
+          {
+            "after": "      'release.withdrawn',\n      'translation.imported',\n",
+            "text": "      // Its rows: tests/notes.e2e.spec.ts.\n      'note.created',\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/docs/content/docs/guide/meta.de.json",
+        "insert": [
+          {
+            "after": "    \"media\",\n",
+            "text": "    \"notes\",\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/docs/content/docs/guide/meta.json",
+        "insert": [
+          {
+            "after": "    \"media\",\n",
+            "text": "    \"notes\",\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/docs/tests/catalogues.test.ts",
+        "insert": [
+          {
+            "after": "      'scim.provision',\n",
+            "text": "      'notes.read',\n      'notes.write',\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor-e2e/tools/select.ts",
+        "insert": [
+          {
+            "after": "  terminology: 'terminology',\n",
+            "text": "  notes: 'notes',\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/admin/admin-model.ts",
+        "insert": [
+          {
+            "after": "  'scim.provision': 'editor.admin.permissions.scimProvision',\n",
+            "text": "  'notes.read': 'editor.admin.permissions.notesRead',\n  'notes.write': 'editor.admin.permissions.notesWrite',\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/admin/audit/audit-model.ts",
+        "insert": [
+          {
+            "after": "  'webhook.update': 'editor.admin.audit.actions.webhookUpdate',\n",
+            "text": "  'note.create': 'editor.admin.audit.actions.noteCreate',\n  'note.edit': 'editor.admin.audit.actions.noteEdit',\n  'note.delete': 'editor.admin.audit.actions.noteDelete',\n"
+          },
+          {
+            "after": "  route: 'editor.admin.audit.subjects.route',\n",
+            "text": "  note: 'editor.notes.auditSubject',\n"
+          },
+          {
+            "after": "      return { commands: ['/review'], queryParams: { cs: subject.id } };\n",
+            "text": "    case 'note':\n      return { commands: ['/notes'], queryParams: { note: subject.id } };\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/admin/roles.page.ts",
+        "insert": [
+          {
+            "after": "  'scim.provision',\n",
+            "text": "  // Notes are no content: a role's scope does not apply to them.\n  'notes.read',\n  'notes.write',\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/admin/webhooks/webhooks-model.ts",
+        "insert": [
+          {
+            "after": "  'translation.imported',\n",
+            "text": "  'note.created',\n"
+          },
+          {
+            "after": "  const all = me.unrestricted ?? new Set<string>();\n",
+            "text": "  // Notes: whoever reads them (a permission no scope restricts).\n  if (events.includes('note.created') && !all.has('notes.read')) return false;\n"
+          },
+          {
+            "after": "  'translation.imported': 'editor.admin.webhooks.events.translationImported',\n",
+            "text": "  'note.created': 'editor.notes.webhookEvent',\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/app.routes.ts",
+        "insert": [
+          {
+            "after": "        import('./terminology/terminology.page').then((m) => m.TerminologyPage),\n    });\n  }\n",
+            "text": "  if (item.path === 'notes') {\n    // The filter, page and open note are query parameters. Notes are no content: no change set.\n    return section({\n      path: item.path,\n      title: 'editor.notes.title',\n      data: { ...data, changeSetFree: true, help: 'guide.notes' },\n      loadComponent: () =>\n        import('./notes/notes.page').then((m) => m.NotesPage),\n    });\n  }\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/notifications/notification-model.ts",
+        "insert": [
+          {
+            "after": "  'lucideTriangleAlert',\n  'lucidePackage',\n",
+            "text": "  'lucideStickyNote',\n"
+          },
+          {
+            "after": "          query: { action: 'user.break-glass-sign-in' },\n        },\n        true,\n      );\n",
+            "text": "    case 'note.changed':\n      // Someone else edited your note (it opens), or deleted it (nothing left to open).\n      return payload['change'] === 'delete'\n        ? view(\n            'lucideStickyNote',\n            'editor.notes.notification.deleted',\n            'editor.notes.notification.someone',\n            null,\n          )\n        : view(\n            'lucideStickyNote',\n            'editor.notes.notification.edited',\n            'editor.notes.notification.someone',\n            { path: ['/notes'], query: { note: subject.id } },\n          );\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/notifications/notification-settings-model.ts",
+        "insert": [
+          {
+            "after": "      'lock.break',\n",
+            "text": "      'note.changed',\n"
+          },
+          {
+            "after": "    missed: 'editor.notificationSettings.kinds.backupOverdue.missed',\n  },\n",
+            "text": "  'note.changed': {\n    label: 'editor.notes.notificationSettings.label',\n    text: 'editor.notes.notificationSettings.text',\n  },\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/notifications/notifications-sheet.component.ts",
+        "insert": [
+          {
+            "after": "  lucidePackage,\n  lucideSignature,\n",
+            "text": "  lucideStickyNote,\n"
+          },
+          {
+            "after": "      lucideSignature,\n",
+            "text": "      lucideStickyNote,\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/permissions/me.ts",
+        "insert": [
+          {
+            "after": "  'scim.provision',\n",
+            "text": "  'notes.read',\n  'notes.write',\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/shell/nav.ts",
+        "insert": [
+          {
+            "after": "    icon: 'lucideBookA',\n    rule: { permission: 'content.read' },\n  },\n",
+            "text": "  {\n    // Notes (`src/app/notes/`): reading them needs `notes.read`; writing them `notes.write`.\n    label: 'editor.notes.title',\n    path: 'notes',\n    icon: 'lucideStickyNote',\n    rule: { permission: 'notes.read' },\n  },\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/shell/shell.layout.spec.ts",
+        "insert": [
+          {
+            "after": "      'Terminology',\n",
+            "text": "      'Notes',\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/app/shell/shell.layout.ts",
+        "insert": [
+          {
+            "after": "  lucidePanelLeftOpen,\n  lucideShield,\n",
+            "text": "  lucideStickyNote,\n"
+          },
+          {
+            "after": "      lucidePanelLeftOpen,\n",
+            "text": "      lucideStickyNote,\n"
+          }
+        ]
+      },
+      {
+        "file": "frontend/editor/src/i18n/de.json",
+        "addKeys": {
+          "admin.permissions.notesRead": "Notizen lesen",
+          "admin.permissions.notesWrite": "Notizen schreiben und jede Notiz bearbeiten und löschen",
+          "admin.audit.actions.noteCreate": "Notiz geschrieben",
+          "admin.audit.actions.noteEdit": "Notiz bearbeitet",
+          "admin.audit.actions.noteDelete": "Notiz gelöscht",
+          "notes": {
+            "title": "Notizen",
+            "intro": "Kurze Notizen für Ihr Team: eine Erinnerung, eine Entscheidung, etwas, das man im Blick behalten sollte. Wer Notizen lesen darf, sieht sie alle.",
+            "list": "Notizen",
+            "filter": {
+              "label": "Anzeigen",
+              "all": "Alle Notizen",
+              "mine": "Nur meine"
+            },
+            "empty": {
+              "title": "Noch keine Notizen",
+              "description": "Schreiben Sie die erste: eine Erinnerung, eine Entscheidung, etwas, das das Team wissen sollte.",
+              "mineTitle": "Sie haben noch keine Notiz geschrieben",
+              "mineDescription": "Ihre Notizen erscheinen hier. Wählen Sie „Alle Notizen“, um die aller zu sehen."
+            },
+            "row": { "written": "Geschrieben von", "edited": "Bearbeitet von" },
+            "actions": {
+              "new": "Neue Notiz",
+              "save": "Notiz speichern",
+              "cancel": "Abbrechen",
+              "close": "Schließen",
+              "delete": "Notiz löschen"
+            },
+            "sheet": {
+              "title": "Notiz",
+              "newTitle": "Neue Notiz",
+              "editTitle": "Notiz bearbeiten",
+              "newDescription": "Alle, die Notizen lesen dürfen, sehen sie.",
+              "savedBy": "Zuletzt gespeichert von",
+              "noText": "Diese Notiz hat keinen Text.",
+              "readOnly": "Sie können Notizen lesen, aber nicht schreiben."
+            },
+            "fields": {
+              "title": "Titel",
+              "titleRequired": "Geben Sie der Notiz einen Titel.",
+              "body": "Text",
+              "bodyHint": "Reiner Text. Zeilenumbrüche bleiben erhalten.",
+              "count": "{count, plural, one {# Zeichen} other {# Zeichen}}",
+              "tooLong": "Zu lang: Eine Notiz fasst höchstens {max, number} Zeichen, diese hat {count, number}."
+            },
+            "conflict": {
+              "title": "Jemand anderes hat diese Notiz gespeichert",
+              "text": "Sie wurde gespeichert, während Sie sie bearbeitet haben, daher wurden Ihre Änderungen nicht gespeichert. Laden Sie die aktuelle Fassung, um sie zu sehen. Sie ersetzt Ihre Änderungen hier, kopieren Sie also vorher, was Sie behalten möchten.",
+              "reload": "Aktuelle Fassung laden"
+            },
+            "delete": {
+              "title": "Diese Notiz löschen?",
+              "description": "„{title}“ wird für alle gelöscht. Das lässt sich nicht rückgängig machen."
+            },
+            "created": "Notiz „{title}“ gespeichert.",
+            "saved": "Änderungen an „{title}“ gespeichert.",
+            "deleted": "Notiz „{title}“ gelöscht.",
+            "gone": "Diese Notiz wurde inzwischen gelöscht.",
+            "notification": {
+              "edited": "{by} hat Ihre Notiz „{title}“ bearbeitet",
+              "deleted": "{by} hat Ihre Notiz „{title}“ gelöscht",
+              "someone": "Jemand anderes"
+            },
+            "notificationSettings": {
+              "label": "Änderungen an Ihren Notizen",
+              "text": "Jemand anderes hat eine Notiz bearbeitet oder gelöscht, die Sie geschrieben haben."
+            },
+            "webhookEvent": "Eine Notiz wurde geschrieben.",
+            "auditSubject": "Notiz"
+          }
+        }
+      },
+      {
+        "file": "frontend/editor/src/i18n/en.json",
+        "addKeys": {
+          "admin.permissions.notesRead": "Read notes",
+          "admin.permissions.notesWrite": "Write notes, and edit and delete any note",
+          "admin.audit.actions.noteCreate": "Note written",
+          "admin.audit.actions.noteEdit": "Note edited",
+          "admin.audit.actions.noteDelete": "Note deleted",
+          "notes": {
+            "title": "Notes",
+            "intro": "Short notes for your team: a reminder, a decision, something to keep in mind. Everyone who may read notes sees them all.",
+            "list": "Notes",
+            "filter": {
+              "label": "Show",
+              "all": "All notes",
+              "mine": "Only mine"
+            },
+            "empty": {
+              "title": "No notes yet",
+              "description": "Write the first one: a reminder, a decision, something the team should know.",
+              "mineTitle": "You have not written a note yet",
+              "mineDescription": "Notes you write show here. Choose All notes to see everyone’s."
+            },
+            "row": { "written": "Written by", "edited": "Edited by" },
+            "actions": {
+              "new": "New note",
+              "save": "Save note",
+              "cancel": "Cancel",
+              "close": "Close",
+              "delete": "Delete note"
+            },
+            "sheet": {
+              "title": "Note",
+              "newTitle": "New note",
+              "editTitle": "Edit note",
+              "newDescription": "Everyone who may read notes will see it.",
+              "savedBy": "Last saved by",
+              "noText": "This note has no text.",
+              "readOnly": "You can read notes, but not write them."
+            },
+            "fields": {
+              "title": "Title",
+              "titleRequired": "Give the note a title.",
+              "body": "Text",
+              "bodyHint": "Plain text. Line breaks are kept.",
+              "count": "{count, plural, one {# character} other {# characters}}",
+              "tooLong": "Too long: a note holds at most {max, number} characters, this one has {count, number}."
+            },
+            "conflict": {
+              "title": "Someone else saved this note",
+              "text": "It was saved again while you were editing, so your changes were not saved. Load the current version to see it. It replaces your changes here, so copy what you want to keep first.",
+              "reload": "Load current version"
+            },
+            "delete": {
+              "title": "Delete this note?",
+              "description": "“{title}” is deleted for everyone. This cannot be undone."
+            },
+            "created": "Note “{title}” saved.",
+            "saved": "Changes to “{title}” saved.",
+            "deleted": "Note “{title}” deleted.",
+            "gone": "This note was deleted meanwhile.",
+            "notification": {
+              "edited": "{by} edited your note “{title}”",
+              "deleted": "{by} deleted your note “{title}”",
+              "someone": "Someone else"
+            },
+            "notificationSettings": {
+              "label": "Changes to your notes",
+              "text": "Someone else edited or deleted a note you wrote."
+            },
+            "webhookEvent": "A note was written.",
+            "auditSubject": "Note"
+          }
+        }
+      }
+    ]
+  },
+  "replace": {
+    "README.md": "scripts/starter-readme.md"
+  },
+  "$regenerated": "Made again from the starter's own API after its install (the `regenerate` Nx targets), and audited then.",
+  "regenerated": [
+    "frontend/editor/src/app/api/schema.d.ts",
+    "backend/api/openapi/delivery.yaml",
+    "backend/api/tests/__snapshots__/release-output-files.json",
+    "THIRD-PARTY-NOTICES.md",
+    "pnpm-lock.yaml"
+  ],
+  "regenerate": [
+    "editor:api-types",
+    "api:openapi-delivery",
+    "api:update-output-files",
+    "workflow:licences-notice"
+  ],
+  "$envExample": "`.env.example` keeps each setting the starter's code names (the regenerated files aside), a note while one of its settings stays, and `X_FILE` while `X` stays: the images' entrypoint, deploy/docker/node-entrypoint.sh, reads every setting it lists from the file `X_FILE` names (`isSettingRead`, scripts/starter-plan.mjs).",
+  "$codeLists": "Files listing error codes one per line (`  'code': …,`): a line of a code the starter's error-codes.yaml no longer has goes.",
+  "codeLists": ["frontend/editor/tools/i18n.test.mjs"],
+  "composition": [
+    "backend/api/src/app.module.ts",
+    "backend/api/src/permissions.ts",
+    "backend/api/src/webhook-events.ts",
+    "backend/api/src/audit-actions.ts",
+    "backend/api/src/notification-kinds.ts",
+    "backend/api/src/settings.ts",
+    "backend/api/src/release-outputs.ts",
+    "backend/api/src/database/schema.ts",
+    "backend/api/src/database/component-schemas.ts",
+    "packages/project-config/src/index.ts"
+  ],
+  "forbidden": ["openfolia", "ccms"],
+  "allow": []
+}

@@ -1,7 +1,9 @@
 import {
   mkdirSync,
   mkdtempSync,
+  // kit:techdoc
   readFileSync,
+  // /kit:techdoc
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -15,7 +17,9 @@ import {
 } from '../scripts/lib/stable-paths.mjs';
 import {
   REDIRECTS,
+  // kit:techdoc
   redirectPage,
+  // /kit:techdoc
   writeRedirectPages,
 } from '../scripts/lib/redirects.mjs';
 
@@ -112,6 +116,7 @@ describe('the stable addresses', () => {
     ]);
   });
 
+  // kit:techdoc
   it('keep an address that moved as a redirect page to the new one, in both languages', () => {
     expect(REDIRECTS['/guide/integrations/static-portal']).toBe(
       '/guide/portal',
@@ -146,4 +151,5 @@ describe('the stable addresses', () => {
       '/de/guide/integrations/static-portal: redirects to /de/guide/portal/, which is no page',
     ]);
   });
+  // /kit:techdoc
 });

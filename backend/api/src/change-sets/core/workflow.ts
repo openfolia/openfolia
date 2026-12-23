@@ -3,13 +3,12 @@ import {
   ConfigParseError,
   type Manifest,
   type Module,
-  parseConfig,
-  type ProjectConfig,
   type PageDesign,
   type Term,
   isConfigFileName,
   LEGACY_CONFIG_FILE_NAME,
 } from '@openfolia/content-model';
+import { parseConfig, type ProjectConfig } from '@openfolia/project-config';
 import { Injectable } from '@nestjs/common';
 import type { Actor } from '../../access/core/actor.js';
 import { AuditLog } from '../../audit/core/audit-log.js';

@@ -1,5 +1,5 @@
+import { REGISTERED_SETTINGS } from '../settings.js';
 import { validateEnv } from './env.js';
-import { packageSendSettings } from './package-send-env.js';
 import { samlAddresses } from './saml-env.js';
 import { emailCodeSignInOn, passwordSignInOn } from './sign-in-env.js';
 
@@ -11,119 +11,115 @@ const base = {
   CCMS_BLOB_FS_ROOT: '/srv/blobs',
 };
 
+/** The settings the platform reads itself: each component's spec holds its own registered ones. */
+const platformSettings = (raw: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(validateEnv(raw)).filter(
+      ([name]) => !Object.hasOwn(REGISTERED_SETTINGS.shape, name),
+    ),
+  );
+
 describe('settings', () => {
   it('applies defaults and converts numbers', () => {
-    expect(validateEnv({ ...base, PORT: '8080', CCMS_PDF_QUEUE: '0' })).toEqual(
-      {
-        ...base,
-        CCMS_AUTH_MODE: 'token',
-        CCMS_DEFAULT_REF: 'HEAD',
-        CCMS_CONTENT_CACHE_MB: 64,
-        CCMS_CONTENT_INDEX_CACHE_MB: 32,
-        CCMS_SEARCH_INDEXES: 16,
-        CCMS_PUBLIC_SANDBOX: 'off',
-        CCMS_SANDBOX_IDLE_MINUTES: 30,
-        CCMS_SANDBOX_MAX_MINUTES: 90,
-        CCMS_SANDBOX_MAX_MODULE_BYTES: 131_072,
-        CCMS_SANDBOX_MAX_COMMENT_LENGTH: 2_000,
-        CCMS_SANDBOX_MAX_CHANGE_SETS: 20,
-        CCMS_SANDBOX_MAX_MODULES: 50,
-        CCMS_SANDBOX_MAX_MANUALS: 10,
-        CCMS_SANDBOX_RELEASES_PER_HOUR: 4,
-        CCMS_SANDBOX_RENDER_JOBS: 1,
-        CCMS_SANDBOX_MAX_WRITE_BYTES: 67_108_864,
-        CCMS_SEARCH_ADAPTER: 'postgres',
-        CCMS_SEARCH_TIMEOUT_MS: 5_000,
-        CCMS_SEARCH_PER_MINUTE: 120,
-        CCMS_SEARCH_CONCURRENCY: 4,
-        CCMS_SEARCH_SWEEP_AFTER_DAYS: 7,
-        CCMS_SEARCH_MODEL_KEPT_DAYS: 7,
-        CCMS_EMBEDDER_TIMEOUT_MS: 10_000,
-        CCMS_FIRST_ADMIN_LINK_LOG: true,
-        CCMS_EMBEDDER_MIN_SIMILARITY: 50,
-        CCMS_RELEASE_TAG: 'release/{product}/{revision}',
-        CCMS_MAINTENANCE_BRANCH: 'maintenance/{product}/{revision}',
-        CCMS_DOCS_URL: 'https://docs.openfolia.com/',
-        CCMS_DELIVERY_MAX_ACCESS: 'public',
-        CCMS_DELIVERY_IGNORED_QUERY: ['utm_*'],
-        CCMS_DELIVERY_SHARED_MAX_AGE: 300,
-        CCMS_TRUST_PROXY: false,
-        CCMS_DELIVERY_PER_MINUTE: 60,
-        HOST: '127.0.0.1',
-        PORT: 8080,
-        CCMS_PDF_QUEUE: 0,
-        CCMS_MAX_UPLOAD_BYTES: 10 * 1024 * 1024,
-        CCMS_NOTIFICATIONS_DIGEST_HOUR: 8,
-        CCMS_NOTIFICATIONS_EMAILS_PER_HOUR: 20,
-        CCMS_NOTIFICATIONS_KEEP_DAYS: 90,
-        CCMS_NOTIFICATIONS_POLL_MS: 3000,
-        CCMS_AUTH_FAILURES_MAX: 20,
-        CCMS_AUTH_FAILURES_WINDOW_MS: 60_000,
-        CCMS_PASSWORD_FAILURES_MAX: 10,
-        CCMS_PASSWORD_FAILURES_WINDOW_MS: 900_000,
-        CCMS_BACKUP_WARN_AFTER_HOURS: 26,
-        CCMS_IMPORT_COMMIT_BYTES: 33554432,
-        CCMS_IMPORT_COMMIT_FILES: 1000,
-        CCMS_IMPORT_MAX_BYTES: 67108864,
-        CCMS_IMPORT_MAX_DOCUMENT_BYTES: 8388608,
-        CCMS_IMPORT_CONVERT_MAX_MEMORY_MB: 1024,
-        CCMS_IMPORT_CONVERT_TIMEOUT_MS: 120000,
-        CCMS_IMPORT_MAX_FILES: 5000,
-        CCMS_IMPORT_MAX_JSON_DEPTH: 128,
-        CCMS_IMPORT_MAX_PATH_DEPTH: 4,
-        CCMS_IMPORT_MAX_UNPACKED_BYTES: 268435456,
-        CCMS_RELEASE_ARCHIVE_MAX_BYTES: 2 * 1024 * 1024 * 1024,
-        CCMS_RELEASE_MAX_OUTPUTS: 20_000,
-        CCMS_OFFLINE_PACKAGES: true,
-        CCMS_JOBS_POLL_MS: 2000,
-        CCMS_JOBS_POOL_MAX: 4,
-        CCMS_MAIL_LANGUAGE: 'en',
-        CCMS_MAIL_REQUIRE_TLS: true,
-        CCMS_MAX_ATTACHMENT_BYTES: 50 * 1024 * 1024,
-        CCMS_MAX_FONT_BYTES: 10 * 1024 * 1024,
-        CCMS_STORAGE_RECOUNT_HOURS: 24,
-        CCMS_RENDITION_MAX_PIXELS: 40_000_000,
-        CCMS_RENDITION_TIMEOUT_MS: 10_000,
-        CCMS_RENDITION_CONCURRENCY: 2,
-        CCMS_RENDITION_MAX_SOURCE_BYTES: 50 * 1024 * 1024,
-        CCMS_ATTACHMENT_TYPES_DENY: [],
-        CCMS_ATTACHMENT_TYPES_OPEN: [],
-        CCMS_DATABASE_MIGRATE: true,
-        CCMS_DATABASE_POOL_MAX: 10,
-        CCMS_DATABASE_LOCK_TIMEOUT_MS: 10_000,
-        CCMS_DATABASE_MIGRATE_ATTEMPTS: 3,
-        CCMS_DATABASE_WRITE_LOCK_TIMEOUT_MS: 5_000,
-        CCMS_DATABASE_WRITE_STATEMENT_TIMEOUT_MS: 30_000,
-        CCMS_S3_REGION: 'us-east-1',
-        CCMS_S3_FORCE_PATH_STYLE: false,
-        CCMS_STYLE_REVIEW_PER_MINUTE: 6,
-        CCMS_STYLE_REVIEW_TIMEOUT_MS: 30_000,
-        CCMS_WEBHOOKS_POLL_MS: 3_000,
-        CCMS_WEBHOOKS_TIMEOUT_MS: 10_000,
-        CCMS_WEBHOOKS_KEEP_DAYS: 30,
-        CCMS_WEBHOOKS_ALLOW_HTTP: false,
-        CCMS_WEBHOOKS_ALLOW_PRIVATE: false,
-        CCMS_SECRET_KEY_GENERATE: true,
-        CCMS_OIDC_SCOPES: ['openid', 'profile', 'email'],
-        CCMS_OIDC_GROUPS_CLAIM: 'groups',
-        CCMS_OIDC_LINK_BY_EMAIL: 'pending',
-        CCMS_SESSION_IDLE_MINUTES: 480,
-        CCMS_SESSION_MAX_HOURS: 168,
-        CCMS_INVITE_DAYS: 7,
-        CCMS_EMAIL_CODE_MINUTES: 10,
-        CCMS_SAML_NAME_ID_FORMAT: 'persistent',
-        CCMS_SAML_EMAIL_ATTRIBUTE: 'email',
-        CCMS_SAML_NAME_ATTRIBUTE: 'name',
-        CCMS_SAML_GROUPS_ATTRIBUTE: 'groups',
-        CCMS_SAML_EMAIL_VERIFIED: false,
-        CCMS_SAML_IDP_INITIATED: false,
-        CCMS_AUDIT_SINK_POLL_MS: 3_000,
-        CCMS_AUDIT_SINK_TIMEOUT_MS: 10_000,
-        CCMS_AUDIT_READ_KEEP_DAYS: 90,
-        CCMS_ROLE: 'all',
-        CCMS_WORKER_NICE: 10,
-      },
-    );
+    expect(
+      platformSettings({ ...base, PORT: '8080', CCMS_PDF_QUEUE: '0' }),
+    ).toEqual({
+      ...base,
+      CCMS_AUTH_MODE: 'token',
+      CCMS_DEFAULT_REF: 'HEAD',
+      CCMS_CONTENT_CACHE_MB: 64,
+      CCMS_CONTENT_INDEX_CACHE_MB: 32,
+      CCMS_SEARCH_INDEXES: 16,
+      CCMS_PUBLIC_SANDBOX: 'off',
+      CCMS_SANDBOX_IDLE_MINUTES: 30,
+      CCMS_SANDBOX_MAX_MINUTES: 90,
+      CCMS_SANDBOX_MAX_MODULE_BYTES: 131_072,
+      CCMS_SANDBOX_MAX_COMMENT_LENGTH: 2_000,
+      CCMS_SANDBOX_MAX_CHANGE_SETS: 20,
+      CCMS_SANDBOX_MAX_MODULES: 50,
+      CCMS_SANDBOX_MAX_MANUALS: 10,
+      CCMS_SANDBOX_RELEASES_PER_HOUR: 4,
+      CCMS_SANDBOX_RENDER_JOBS: 1,
+      CCMS_SANDBOX_MAX_WRITE_BYTES: 67_108_864,
+      CCMS_SEARCH_ADAPTER: 'postgres',
+      CCMS_SEARCH_TIMEOUT_MS: 5_000,
+      CCMS_SEARCH_PER_MINUTE: 120,
+      CCMS_SEARCH_CONCURRENCY: 4,
+      CCMS_SEARCH_SWEEP_AFTER_DAYS: 7,
+      CCMS_SEARCH_MODEL_KEPT_DAYS: 7,
+      CCMS_EMBEDDER_TIMEOUT_MS: 10_000,
+      CCMS_FIRST_ADMIN_LINK_LOG: true,
+      CCMS_EMBEDDER_MIN_SIMILARITY: 50,
+      CCMS_RELEASE_TAG: 'release/{product}/{revision}',
+      CCMS_MAINTENANCE_BRANCH: 'maintenance/{product}/{revision}',
+      CCMS_DOCS_URL: 'https://docs.openfolia.com/',
+      CCMS_DELIVERY_MAX_ACCESS: 'public',
+      CCMS_DELIVERY_IGNORED_QUERY: ['utm_*'],
+      CCMS_DELIVERY_SHARED_MAX_AGE: 300,
+      CCMS_TRUST_PROXY: false,
+      CCMS_DELIVERY_PER_MINUTE: 60,
+      HOST: '127.0.0.1',
+      PORT: 8080,
+      CCMS_PDF_QUEUE: 0,
+      CCMS_MAX_UPLOAD_BYTES: 10 * 1024 * 1024,
+      CCMS_NOTIFICATIONS_DIGEST_HOUR: 8,
+      CCMS_NOTIFICATIONS_EMAILS_PER_HOUR: 20,
+      CCMS_NOTIFICATIONS_KEEP_DAYS: 90,
+      CCMS_NOTIFICATIONS_POLL_MS: 3000,
+      CCMS_AUTH_FAILURES_MAX: 20,
+      CCMS_AUTH_FAILURES_WINDOW_MS: 60_000,
+      CCMS_PASSWORD_FAILURES_MAX: 10,
+      CCMS_PASSWORD_FAILURES_WINDOW_MS: 900_000,
+      CCMS_BACKUP_WARN_AFTER_HOURS: 26,
+      CCMS_RELEASE_ARCHIVE_MAX_BYTES: 2 * 1024 * 1024 * 1024,
+      CCMS_RELEASE_MAX_OUTPUTS: 20_000,
+      CCMS_OFFLINE_PACKAGES: true,
+      CCMS_JOBS_POLL_MS: 2000,
+      CCMS_JOBS_POOL_MAX: 4,
+      CCMS_MAIL_LANGUAGE: 'en',
+      CCMS_MAIL_REQUIRE_TLS: true,
+      CCMS_MAX_ATTACHMENT_BYTES: 50 * 1024 * 1024,
+      CCMS_MAX_FONT_BYTES: 10 * 1024 * 1024,
+      CCMS_STORAGE_RECOUNT_HOURS: 24,
+      CCMS_RENDITION_MAX_PIXELS: 40_000_000,
+      CCMS_RENDITION_TIMEOUT_MS: 10_000,
+      CCMS_RENDITION_CONCURRENCY: 2,
+      CCMS_RENDITION_MAX_SOURCE_BYTES: 50 * 1024 * 1024,
+      CCMS_ATTACHMENT_TYPES_DENY: [],
+      CCMS_ATTACHMENT_TYPES_OPEN: [],
+      CCMS_DATABASE_MIGRATE: true,
+      CCMS_DATABASE_POOL_MAX: 10,
+      CCMS_DATABASE_LOCK_TIMEOUT_MS: 10_000,
+      CCMS_DATABASE_MIGRATE_ATTEMPTS: 3,
+      CCMS_DATABASE_WRITE_LOCK_TIMEOUT_MS: 5_000,
+      CCMS_DATABASE_WRITE_STATEMENT_TIMEOUT_MS: 30_000,
+      CCMS_S3_REGION: 'us-east-1',
+      CCMS_S3_FORCE_PATH_STYLE: false,
+      CCMS_WEBHOOKS_POLL_MS: 3_000,
+      CCMS_WEBHOOKS_TIMEOUT_MS: 10_000,
+      CCMS_WEBHOOKS_KEEP_DAYS: 30,
+      CCMS_WEBHOOKS_ALLOW_HTTP: false,
+      CCMS_WEBHOOKS_ALLOW_PRIVATE: false,
+      CCMS_SECRET_KEY_GENERATE: true,
+      CCMS_OIDC_SCOPES: ['openid', 'profile', 'email'],
+      CCMS_OIDC_GROUPS_CLAIM: 'groups',
+      CCMS_OIDC_LINK_BY_EMAIL: 'pending',
+      CCMS_SESSION_IDLE_MINUTES: 480,
+      CCMS_SESSION_MAX_HOURS: 168,
+      CCMS_INVITE_DAYS: 7,
+      CCMS_EMAIL_CODE_MINUTES: 10,
+      CCMS_SAML_NAME_ID_FORMAT: 'persistent',
+      CCMS_SAML_EMAIL_ATTRIBUTE: 'email',
+      CCMS_SAML_NAME_ATTRIBUTE: 'name',
+      CCMS_SAML_GROUPS_ATTRIBUTE: 'groups',
+      CCMS_SAML_EMAIL_VERIFIED: false,
+      CCMS_SAML_IDP_INITIATED: false,
+      CCMS_AUDIT_SINK_POLL_MS: 3_000,
+      CCMS_AUDIT_SINK_TIMEOUT_MS: 10_000,
+      CCMS_AUDIT_READ_KEEP_DAYS: 90,
+      CCMS_ROLE: 'all',
+      CCMS_WORKER_NICE: 10,
+    });
   });
 
   it('takes the role (#527): all by default, the known ones in any case, nothing else', () => {
@@ -1253,89 +1249,5 @@ describe('CCMS_TRUST_PROXY and CCMS_DELIVERY_PER_MINUTE (#574)', () => {
         validateEnv({ ...base, CCMS_DELIVERY_PER_MINUTE: bad }),
       ).toThrow(/CCMS_DELIVERY_PER_MINUTE/);
     }
-  });
-});
-
-describe('package sends (#654)', () => {
-  it('defaults to a minute idle, half an hour in all, 16 KiB a second and one send per reader', () => {
-    expect(packageSendSettings(validateEnv(base))).toEqual({
-      idleTimeoutMs: 60_000,
-      sendTimeoutMs: 1_800_000,
-      minBytesPerSecond: 16_384,
-      perActor: 1,
-    });
-  });
-
-  it('reads the CCMS_PACKAGE_SEND_* settings', () => {
-    expect(
-      packageSendSettings(
-        validateEnv({
-          ...base,
-          CCMS_PACKAGE_SEND_IDLE_TIMEOUT_MS: '5000',
-          CCMS_PACKAGE_SEND_TIMEOUT_MS: '60000',
-          CCMS_PACKAGE_SEND_MIN_BYTES_PER_SECOND: '1024',
-          CCMS_PACKAGE_SENDS_PER_ACTOR: '2',
-        }),
-      ),
-    ).toEqual({
-      idleTimeoutMs: 5_000,
-      sendTimeoutMs: 60_000,
-      minBytesPerSecond: 1_024,
-      perActor: 2,
-    });
-  });
-
-  it('still reads the CCMS_DITA_SEND_* names, their old ones, when the new ones are unset', () => {
-    expect(
-      packageSendSettings(
-        validateEnv({
-          ...base,
-          CCMS_DITA_SEND_IDLE_TIMEOUT_MS: '5000',
-          CCMS_DITA_SEND_TIMEOUT_MS: '60000',
-          CCMS_DITA_SEND_MIN_BYTES_PER_SECOND: '1024',
-          CCMS_DITA_SENDS_PER_ACTOR: '2',
-        }),
-      ),
-    ).toEqual({
-      idleTimeoutMs: 5_000,
-      sendTimeoutMs: 60_000,
-      minBytesPerSecond: 1_024,
-      perActor: 2,
-    });
-  });
-
-  it('takes an old name beside the new one only with the same value', () => {
-    expect(
-      packageSendSettings(
-        validateEnv({
-          ...base,
-          CCMS_PACKAGE_SEND_IDLE_TIMEOUT_MS: '5000',
-          CCMS_DITA_SEND_IDLE_TIMEOUT_MS: '5000',
-        }),
-      ).idleTimeoutMs,
-    ).toBe(5_000);
-    expect(() =>
-      validateEnv({
-        ...base,
-        CCMS_PACKAGE_SENDS_PER_ACTOR: '1',
-        CCMS_DITA_SENDS_PER_ACTOR: '2',
-      }),
-    ).toThrow(/CCMS_DITA_SENDS_PER_ACTOR/);
-  });
-
-  it('keeps a turn back from any one reader, and refuses values out of range', () => {
-    for (const name of [
-      'CCMS_PACKAGE_SENDS_PER_ACTOR',
-      'CCMS_DITA_SENDS_PER_ACTOR',
-    ]) {
-      expect(() => validateEnv({ ...base, [name]: '0' })).toThrow(name);
-      expect(() => validateEnv({ ...base, [name]: '4' })).toThrow(name);
-    }
-    expect(() =>
-      validateEnv({ ...base, CCMS_PACKAGE_SEND_IDLE_TIMEOUT_MS: '999' }),
-    ).toThrow('CCMS_PACKAGE_SEND_IDLE_TIMEOUT_MS');
-    expect(() =>
-      validateEnv({ ...base, CCMS_PACKAGE_SEND_MIN_BYTES_PER_SECOND: '0' }),
-    ).toThrow('CCMS_PACKAGE_SEND_MIN_BYTES_PER_SECOND');
   });
 });

@@ -2,11 +2,9 @@ import { createHash } from 'node:crypto';
 import {
   isTermId,
   parseTerm,
-  printConfig,
   printManifest,
   printModule,
   printTranslationRecord,
-  ProjectConfig,
   resolveManual,
   walk,
   type Manifest,
@@ -20,6 +18,7 @@ import {
   parsePageDesign,
   type PageDesign,
 } from '@openfolia/content-model';
+import { printConfig, ProjectConfig } from '@openfolia/project-config';
 import type { Actor } from '../../src/access/core/actor.js';
 import { InvalidContentError } from '../../src/base/core/errors.js';
 import type {

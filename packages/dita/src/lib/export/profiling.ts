@@ -1,12 +1,14 @@
 import {
   type Condition,
   compareVersions,
-  DITA_FILTER_ATTRIBUTES,
-  type DitaMapping,
   evaluateCondition,
-  type ProjectConfig,
   type VariantValues,
 } from '@openfolia/content-model';
+import {
+  DITA_FILTER_ATTRIBUTES,
+  type DitaMapping,
+  type DitaProjectConfig as ProjectConfig,
+} from '../mapping.js';
 import { el, type El } from './xml.js';
 
 /** The token written for a set of values no variant holds: no DITAVAL includes it. */

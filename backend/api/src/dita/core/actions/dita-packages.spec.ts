@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { type Module, ProjectConfig } from '@openfolia/content-model';
+import { type Module } from '@openfolia/content-model';
+import { ProjectConfig } from '@openfolia/project-config';
 import { unzipSync } from 'fflate';
 import { actorWith, READER } from '../../../../tests/fakes/actors.js';
 import { FakeBlobStore } from '../../../../tests/fakes/fake-blob-store.js';

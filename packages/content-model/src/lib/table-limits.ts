@@ -1,10 +1,10 @@
 /**
  * The most a table may cover (#686): its columns, and its grid, the places of its rows times its
  * columns, a cell spanning several counted once for each. Everything that lays out a table's
- * grid (the AsciiDoc parser, the structure check, the chunker, the renderers, the DITA export,
- * the editor) works per grid place, so a table of few cells spanning a large area (a cell may
- * span 100 × 100) would hold the process: each refuses a table past these first, before laying
- * out a row. The DITA import cuts a table down to them.
+ * grid (the AsciiDoc parser, the structure check, the chunker, the renderers, the exports, the
+ * editor) works per grid place, so a table of few cells spanning a large area (a cell may span
+ * 100 × 100) would hold the process: each refuses a table past these first, before laying out a
+ * row. An import cuts a table down to them.
  *
  * Far above real content: the largest table of the sample content, the fixtures and the scale
  * generator's profiles (`scripts/perf`, at most 5 columns and 17 rows) covers 85 places. The same

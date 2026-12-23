@@ -78,7 +78,7 @@ const indexOf = (
 };
 
 describe('release-digests (#739)', () => {
-  it("pins every service of compose.yaml that runs an OpenFolia image, the backup's anchor included", () => {
+  it("pins every service of compose.yaml that runs one of the product's images, the backup's anchor included", () => {
     expect(pinnedServices(compose)).toEqual([
       { service: 'api', image: 'api' },
       { service: 'worker', image: 'api' },
@@ -86,7 +86,9 @@ describe('release-digests (#739)', () => {
       { service: 'backup', image: 'backup' },
       { service: 'restore', image: 'backup' },
       { service: 'mcp', image: 'mcp' },
+      // kit:techdoc
       { service: 'portal', image: 'portal' },
+      // /kit:techdoc
     ]);
   });
 
@@ -449,21 +451,25 @@ describe('the images for both architectures (#827)', () => {
     );
     expect(images.jobs.retag.needs).toEqual(['plan', 'merge']);
     expect(images.jobs.deploy.needs).toContain('merge');
-    // Signing takes every image of a release, the sandbox too, each an index of both.
+    // Signing takes every image of a release, each an index of both (the list is built over a
+    // few lines, so a starter's kits can leave out theirs).
     const sign = images.jobs['release-sign'].steps
       .map((s: Step) => s.run ?? '')
       .join('\n');
-    const named = /release_images="([^"]+)"/.exec(sign)?.[1]?.split(' ');
+    const named = [...sign.matchAll(/release_images\+?="([^"]+)"/g)].flatMap(
+      (m) => m[1].trim().split(' '),
+    );
     expect(named).toEqual([...IMAGES]);
     expect(sign).toContain('is no index of linux/amd64 and linux/arm64');
   });
 
-  it('runs the compose smoke test on both architectures, and the sandbox test on each leg', () => {
+  it('runs the compose smoke test on both architectures, and an image’s own test on each leg', () => {
     expect(images.jobs.smoke['runs-on']).toBe('${{ matrix.runner }}');
     expect(images.jobs.smoke.strategy.matrix.include).toEqual([
       { arch: 'amd64', runner: 'ubuntu-24.04' },
       { arch: 'arm64', runner: 'ubuntu-24.04-arm' },
     ]);
+    // kit:never
     const test = images.jobs.build.steps.find(
       (s: Step) => s.run === 'deploy/sandbox-test.sh',
     );
@@ -472,5 +478,6 @@ describe('the images for both architectures (#827)', () => {
       (s: Step) => s.run === 'deploy/launcher-test.sh',
     );
     expect(launcher.if).toBe("matrix.image == 'sandbox-launcher'");
+    // /kit:never
   });
 });

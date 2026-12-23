@@ -5,8 +5,9 @@ articleId: 'guide.admin.import'
 ---
 
 Die Seite **Import** übernimmt Inhalte von anderswo ohne Terminal in das Projekt: ein Importpaket
-im [Importformat](/de/guide/integrations/import-format) oder ein
-[DITA-Projekt](/de/guide/integrations/dita-import). Bis Sie importieren, ändert sich nichts, und
+im [Importformat](/de/guide/integrations/import-format), ein
+[DITA-Projekt](/de/guide/integrations/dita-import) oder ein
+[Word-Dokument](/de/guide/integrations/word-import). Bis Sie importieren, ändert sich nichts, und
 ein Import landet in einer neuen Überarbeitung, die wie jede andere geprüft wird.
 
 Dafür ist eine Rolle mit **admin.roles** nötig; zum Importieren zusätzlich **content.edit**. Jeder
@@ -21,7 +22,8 @@ Verwaltung.
 1. Öffnen Sie **Verwaltung**, dann **Import**.
 2. Wählen Sie unter **1. Importer**, was die Datei ist. **Import bundle**, das dokumentierte
    Format, steht zuerst; **So schreiben Sie ein Importpaket** öffnet seine Seite in der Benutzeranleitung.
-3. Legen Sie unter **2. Datei** die ZIP-Datei auf der Seite ab oder wählen Sie sie aus. Die Seite
+3. Legen Sie unter **2. Datei** die Datei auf der Seite ab oder wählen Sie sie aus: eine ZIP-Datei,
+   für **Word document** eine `.docx`-Datei. Die Seite
    nennt, wie groß eine Datei sein darf; eine größere wird sofort abgewiesen, bevor etwas gesendet
    wird.
 4. Füllen Sie unter **3. Optionen** die eigenen Optionen des Importers aus, falls er welche hat.
@@ -41,6 +43,9 @@ einen Importer, und Eingabe oder Leertaste im Dateifeld öffnet die Dateiauswahl
 - **Zum Importpaket:** Befunde zur Datei als Ganzes und die Hinweise des Konverters zu Quellelementen,
   aus denen nichts wurde. Der Abschnitt öffnet sich von selbst, wenn das Paket einen Fehler
   enthält.
+- **Was nicht unverändert übernommen wurde** (ein Word-Dokument): jede Stelle, die die Umwandlung
+  geändert oder weggelassen hat, wie oft und in welchem Modul; die Liste scrollt in ihrem eigenen
+  Rahmen.
 - **Die Einträge:** jedes Modul (je Sprache), jede Anleitung und jede Datei, mit Ergebnis, neuer
   ID neben der ID im Quellsystem sowie Gründen und Hinweisen. **Anzeigen** filtert nach Ergebnis;
   die Tabelle ist in Seiten geteilt, Filter und Seite bleiben in der Adresse.

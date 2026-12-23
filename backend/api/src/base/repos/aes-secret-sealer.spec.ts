@@ -23,6 +23,8 @@ describe('AesSecretSealer', () => {
     );
   });
 
+  // kit:never
+  // An installation's sealed data from before #470, which a starter never has.
   it('opens a webhook secret sealed before the instance key (#470)', () => {
     // Sealed under the old CCMS_WEBHOOKS_SECRET_KEY scheme: key 00…00, subscriber w1.
     const old = 'v1.BwcHBwcHBwcHBwcH.CqDbrgt5dEeUww.1L0dnlyda10zn5kpLmjZXA';
@@ -30,6 +32,7 @@ describe('AesSecretSealer', () => {
       new AesSecretSealer(Buffer.alloc(32)).open(old, 'webhook-secret:v1:w1'),
     ).toBe('whsec_test');
   });
+  // /kit:never
 
   it('never names the secret or the key when a value does not open', () => {
     const sealed = new AesSecretSealer(key).seal('whsec_secret', 'c');

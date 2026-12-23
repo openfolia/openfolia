@@ -7,7 +7,7 @@ $ node scripts/check.mjs affected --base=c5268d25c04afce09556eef6434a34fc1f0d1eb
 - content-editor-model
 - content-model
 - content-repo
-- dita
+- project-config
 - docs
 - editor-e2e
 - editor

@@ -18,6 +18,7 @@ export const DOMAIN_COMPONENTS: readonly string[] = [
   'imports',
   'manuals',
   'modules',
+  'package-sends',
   'page-designs',
   'preview',
   'reports',
@@ -25,6 +26,16 @@ export const DOMAIN_COMPONENTS: readonly string[] = [
   'terms',
   'translations',
   'variants',
+];
+
+/**
+ * Components beside the platform that import no component of `DOMAIN_COMPONENTS` either (the
+ * same lint rule): what a domain component keeps or stores reaches them through a port it
+ * provides (#979: the imports' bundles, `assets/core/kept-blobs.ts`).
+ */
+export const DOMAIN_FREE_FOLDERS: readonly string[] = [
+  'assets',
+  'storage-usage',
 ];
 
 /** The platform's components, which import no component of `DOMAIN_COMPONENTS`. */

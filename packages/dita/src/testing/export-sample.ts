@@ -4,10 +4,10 @@ import {
   type Manifest,
   type Mark,
   Module,
-  parseConfig,
-  type ProjectConfig,
 } from '@openfolia/content-model';
 import type { DitaExportInput } from '../lib/export/export.js';
+import type { DitaProjectConfig as ProjectConfig } from '../lib/mapping.js';
+import { parseConfig } from './config.js';
 
 /**
  * An invented project for the export's tests (#433): a kettle in two models,

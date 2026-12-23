@@ -26,7 +26,7 @@ import type { Actor } from '../../access/core/actor.js';
 import { attachmentDisposition } from '../../assets/api/asset-file.js';
 import { CurrentActor } from '../../base/api/current-actor.decorator.js';
 import { DeliveryApi } from '../../base/api/delivery.decorator.js';
-import { takeSendTurn } from '../../base/api/package-send.js';
+import { takeSendTurn } from '../../package-sends/api/package-send.js';
 import {
   Filters,
   JsonApi,

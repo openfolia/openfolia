@@ -2132,6 +2132,7 @@
       },
       "file": {
         "title": "Drop a ZIP file here",
+        "titleWord": "Drop a Word document (.docx) here",
         "choose": "or choose one",
         "limit": "At most {max} per file.",
         "limitUnknown": "The size limit shows once the importers are read.",
@@ -2191,6 +2192,31 @@
         "warning": "Warning",
         "info": "Note",
         "note": "Converter"
+      },
+      "dropped": {
+        "none": "Nothing was left out or changed: the document was kept as it was.",
+        "title": "{count, plural, one {1 thing was not kept as it was} other {# things were not kept as they were}}",
+        "hint": "Everything else was kept. Check these in the draft before you send it for review.",
+        "label": "What was not kept as it was",
+        "times": "{count, plural, one {once} other {# times}}",
+        "code": {
+          "formatting": "Formatting",
+          "internalLink": "Link in the document",
+          "link": "Other link",
+          "pageBreak": "Page break",
+          "footnote": "Footnote",
+          "comment": "Comment",
+          "imageType": "Image type",
+          "imageMissing": "Missing image",
+          "emptyItem": "Empty list item",
+          "unknownElement": "Unknown content",
+          "tableTooLarge": "Table too large",
+          "imageAlt": "Image description",
+          "nestedTable": "Nested table",
+          "tableHeader": "Header row",
+          "sectionDepth": "Deep heading",
+          "listDepth": "Deep list"
+        }
       },
       "report": {
         "label": "Items",
@@ -2285,6 +2311,8 @@
       "error": {
         "tooLarge": "The file is larger than the server takes ({max} MB).",
         "invalidArchive": "This is not a ZIP file the importer can read safely.",
+        "invalidDocx": "This is no Word document the import can read. Save it as a .docx file (not .doc), without a password, and try again.",
+        "invalidDocxArchive": "This Word document cannot be unpacked safely: it holds too many parts, or compresses far more than a document does.",
         "importTooLarge": "The file is too large or complex to convert.",
         "unknownImporter": "This importer is not installed on the server.",
         "invalidOptions": "The options do not fit this importer.",

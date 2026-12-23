@@ -2,11 +2,10 @@ import {
   type Block,
   type ImportDocument,
   type Module,
-  parseConfig,
-  printConfig,
   validateImport,
   walk,
 } from '@openfolia/content-model';
+import { parseConfig, printConfig } from '../testing/config.js';
 import { describe, expect, it } from 'vitest';
 import { fixtureConfig, fixtureFiles, withFile } from '../testing/fixture.js';
 import { bundleFiles, convertDita } from './convert.js';

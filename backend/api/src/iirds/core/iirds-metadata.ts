@@ -7,7 +7,7 @@ import {
   type IirdsProductClass,
   type IirdsQualificationClass,
   type IirdsTopicType,
-} from '@openfolia/content-model';
+} from '@openfolia/iirds';
 
 /**
  * The metadata of one iiRDS package (#431), as `iirdsMetadata` writes it to

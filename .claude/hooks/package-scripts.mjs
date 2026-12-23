@@ -96,6 +96,13 @@ const COMMON_FLAGS = [
   '--smol',
   '--watch',
   '--hot',
+  // Information and output flags.
+  '--version',
+  '-v',
+  '-V',
+  '-h',
+  '--help',
+  '--ignore-workspace',
 ];
 /** Where one manager reads an option differently (`-w`: npm's workspace, pnpm's root flag). */
 const OWN = {
@@ -114,6 +121,11 @@ const TABLES = Object.fromEntries(
   ]),
 );
 
+/** Whether `option` is exactly one of a manager's flags (no value, no abbreviation). */
+export function managerOptionIsFlag(manager, option) {
+  return TABLES[manager]?.flags.has(option) ?? false;
+}
+
 /** Whether `option` of a manager takes the next word as its value (false: a flag or unknown). */
 export function managerOptionTakesValue(manager, option) {
   return TABLES[manager]?.values.has(option) ?? false;
@@ -129,7 +141,10 @@ function pastOptions(manager, rest, start) {
   while (i < rest.length && rest[i].startsWith('-') && rest[i].length > 1) {
     const word = rest[i];
     if (word === '--') return -1;
-    if (word.includes('=') || flags.has(word) || /^--no-/.test(word)) i++;
+    // A short value option with its value glued on (`-C/dir`, `-Fapp`) is one word.
+    const glued = /^-[^-]./.test(word) && values.has(word.slice(0, 2));
+    if (word.includes('=') || flags.has(word) || /^--no-/.test(word) || glued)
+      i++;
     else if (values.has(word)) i += 2;
     else return -1;
   }

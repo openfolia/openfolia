@@ -1,0 +1,116 @@
+---
+title: 'Build on a starter'
+description: 'From pnpm starter:build to a first component of your own, with the Notes sample as the map.'
+---
+
+A starter is a repository of its own, made from this one: the platform (people, roles, sign-in,
+the audit log, notifications, webhooks, jobs, mail, backups), the Git workflow (change sets,
+review, approval, releases), the documents kit, the editor, the component library, the docs site,
+the agent tooling and the deployment, without the technical-documentation domain. It is renamed,
+it has its own CI, and it carries a small sample component, **Notes**, to show how a component of
+your own is built. Nothing links it back to this repository: it is yours from the first commit.
+
+## Generate it
+
+You need Node 24, pnpm 11 and a clone of this repository.
+
+```sh
+pnpm install
+pnpm starter:build ../acme-docs --name acme --env-prefix ACME
+```
+
+| Option                | What it sets                                                                           | Default          |
+| --------------------- | -------------------------------------------------------------------------------------- | ---------------- |
+| `<out-folder>`        | where the starter is written: empty or new, outside this repository                    | (required)       |
+| `--name <slug>`       | the package scope `@<slug>/*`, `<slug>.yaml`, the display name                         | `starter`        |
+| `--env-prefix <NAME>` | the settings (`<NAME>_*`), the `X-<Name>-*` headers, the database names                | `APP`            |
+| `--kits <list>`       | the kits; for now `core,documents` is the one supported set                            | `core,documents` |
+| `--no-install`        | stop after writing and auditing the files: no install, no baseline migration, no types | (off)            |
+
+The command copies what the kits keep, wires in the Notes sample, renames, and audits the result:
+no name of this project, no path, import or term of a left-out kit. A finding stops it and leaves
+the folder to look at. Then it installs the starter, writes its first database migration (a
+baseline of its own components) and makes the generated files again. It takes a minute or two.
+A starter made with `--no-install` is for looking at only: it still has this repository's lockfile
+and generated files and no database migration. Build it again without the flag before its first
+commit.
+
+Before an extraction, run the `starter` workflow of this repository by hand (Actions, "starter",
+Run workflow): it builds the default starter and runs its `pnpm check`. No pull request starts it.
+
+## The first run
+
+```sh
+cd ../acme-docs
+pnpm check
+```
+
+`pnpm check` runs what CI runs: tests, lint, typecheck and build, every browser flow and the speed
+criteria. To try it by hand, start Postgres (`docker compose up -d`), then
+`pnpm nx run api:setup-local`, `pnpm nx run api:serve-local` and, in another terminal,
+`pnpm nx serve editor`. The settings are in `.env.example`, each with what it is for.
+
+## Put it on GitHub
+
+Commit everything and push it to a new repository. Its `.github/` is ready:
+
+- **`check.yml`** runs `pnpm check` on every pull request and every merge to main. It needs no
+  secret. `pnpm merge:pr` waits for it: `kit.config.json` names it in `mergeCheckRun`. A pull
+  request runs its own copy of the workflows, so `merge:pr` holds one that changes them (or `kit.config.json`) until a
+  person has read the change and merges it with `--no-merge-check "<reason>"`.
+- **`images.yml`** builds the container images on a pull request, and pushes them to your GitHub
+  container registry on a merge to main and on a release tag. Optional: the `DEPLOY_WEBHOOK_URL`
+  and `DEPLOY_WEBHOOK_TOKEN` secrets deploy a release, the `SIGN_IMAGES` variable signs its images.
+- **`release.yml`** writes a release's notes on a `vX.Y.Z` tag and proposes its changelog as a
+  pull request.
+
+## Notes, the map of a component
+
+Notes are short plain-text notes: anyone with `notes.read` reads them, anyone with `notes.write`
+writes them, and the author hears when someone else changes theirs. Small as it is, it shows each
+part a component has. `backend/api/README.md`, "The Notes sample: adding a component", lists
+every file and where it is registered; `git grep -n -i notes` finds them all.
+
+| Part                         | Where in Notes                                                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| Actions, one `handle()` each | `backend/api/src/notes/core/actions/`, tested against `tests/fakes/fake-note-store.ts`  |
+| Ports and adapters           | `core/note-store.ts`, `core/note-events.ts`; `repos/` (Drizzle, the outbox)             |
+| Routes and resources         | `api/` (JSON:API, Zod schemas), tested in `backend/api/tests/notes.e2e.spec.ts`         |
+| Table                        | `repos/notes.tables.ts`, in the baseline migration                                      |
+| Setting                      | `notes.settings.ts`: the longest text a note may have                                   |
+| Permissions                  | `notes.permissions.ts`: `notes.read`, `notes.write`                                     |
+| Audit actions                | `notes.audit-actions.ts`: `note.create`, `note.edit`, `note.delete`                     |
+| Webhook event                | `notes.webhook-events.ts`: `note.created`                                               |
+| Notification                 | `notes.notification-kinds.ts`: `note.changed`, to the note's author                     |
+| Editor page                  | `frontend/editor/src/app/notes/`, its flow in `frontend/editor-e2e/specs/notes.spec.ts` |
+| User guide                   | `frontend/docs/content/docs/guide/notes.mdx` and `notes.de.mdx`                         |
+
+## A component of your own
+
+Say your product needs **tasks**. Build it the way Notes is built, one step at a time, with
+`pnpm check` green after each:
+
+1. **The domain.** Make `backend/api/src/tasks/` with its actions in `core/actions/`, the ports it
+   needs in `core/` and a fake of each in `tests/fakes/`. Each action gets a unit test against the
+   fake. `core/` may not import HTTP, Git, the database or the configuration; lint says so.
+2. **The table.** Write `repos/tasks.tables.ts`, re-export it from `tasks.schema.ts`, add it to
+   `src/database/schema.ts` and `COMPONENT_SCHEMAS`, then generate its migration:
+   `pnpm nx run api:db-generate -- --name tasks`.
+3. **The routes.** The controller and the JSON:API resources in `api/`, every list paginated, an
+   e2e test for each route. The OpenAPI document is generated from them.
+4. **The registries.** The module in `src/app.module.ts` and `src/components.ts`; then, as far as
+   the component needs them, its settings (`src/settings.ts` and `.env.example`), permissions
+   (`src/permissions.ts`), audit actions, webhook events, notification kinds and error codes
+   (`error-codes.yaml`). Each registry's spec lists what each component registers: add yours.
+5. **The editor.** A page folder in `frontend/editor/src/app/`, its route in `app.routes.ts`, a
+   navigation item in `shell/nav.ts`, its texts in `src/i18n/en.json` and `de.json`, built from
+   the components in `frontend/ui`. Add a browser flow in `frontend/editor-e2e/specs/`.
+6. **The docs.** A user guide page in English and German, listed in the guide's `meta.json` and
+   `meta.de.json`.
+7. **The pull request.** `pnpm check`, then a pull request; `check.yml` runs the same check.
+
+## When Notes has done its job
+
+Keep Notes as a reference or remove it: delete its folders, tests, editor page, flow and docs
+pages, remove the lines that name it in the files `git grep -n -i notes` lists, and generate a
+migration that drops its table.

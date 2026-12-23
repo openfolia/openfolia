@@ -1,10 +1,10 @@
 import {
   type ImportBundle,
   type ImportValidation,
-  ProjectConfig,
   validateImport,
   walk,
 } from '@openfolia/content-model';
+import { ProjectConfig } from '@openfolia/project-config';
 import { Injectable } from '@nestjs/common';
 import type { Actor } from '../../access/core/actor.js';
 import { UnprocessableError } from '../../base/core/errors.js';

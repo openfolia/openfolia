@@ -102,6 +102,8 @@ curl -s -H "Authorization: Bearer <token>" http://127.0.0.1:3000/manuals
 Die [Delivery API](/de/api/delivery) beschreibt die Routen, die ein Portal oder eine Integration
 liest.
 
+{/* kit:techdoc */}
+
 ### Ein Leseportal
 
 Aus denselben Inhalten lässt sich ein Portal erstellen: eine statische Website, die Ihre Leser
@@ -121,6 +123,8 @@ npx serve frontend/portal/dist -l 4330   # dann http://localhost:4330 öffnen
 Das [Portal-Kapitel](/de/guide/portal) erklärt die Einstellungen, das Branding und die
 Bereitstellung.
 
+{/* /kit:techdoc */}
+
 ### Aus dem Quellcode
 
 ```sh
@@ -133,11 +137,15 @@ pnpm nx run api:serve-local   # die API auf diesen Beispielinhalten
 ## Wie es weitergeht
 
 - [Benutzeranleitung](/de/guide): Schreiben, Prüfen und Freigeben im Editor.
+  {/* kit:never */}
 - [Die Demo ausprobieren](/de/demo): ein Befehl, kein Docker, und ein Rundgang als Autorin, Prüfer
   und Administratorin.
+  {/* /kit:never */}
 - [Konfiguration](/de/configuration): die Projektkonfiguration und, wenn Sie es selbst betreiben,
   die Servereinstellungen.
+  {/* kit:techdoc */}
 - [Das Portal](/de/guide/portal): Lesern eine Website zum Durchsuchen und Lesen der veröffentlichten
   Anleitungen geben.
+  {/* /kit:techdoc */}
 - [Fast alles ist Inhalt](/de/guide/getting-started/content): was im Inhaltsrepository liegt, was
   in der Datenbank, und was zu sichern ist.

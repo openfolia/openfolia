@@ -1,7 +1,7 @@
 import { fork } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { ProjectConfig } from '@openfolia/content-model';
+import type { DitaProjectConfig as ProjectConfig } from './mapping.js';
 import { bundleFiles, convertDita, DocumentTooLargeError } from './convert.js';
 
 /** Bounds of a conversion in its own process (`convertDitaIsolated`). */
